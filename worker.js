@@ -67,6 +67,7 @@ async function processLocationSelection(body, env) {
       label: "EMS Academy: Clayton",
       extensionAttributeValue: "False",
       destinationGroupName: claytonSmartGroup,
+      oppositeGroupName: offsiteSmartGroup,
       requiredGroups: enableGroupCheck ? [claytonSmartGroup] : [],
       excludedGroups: enableGroupCheck ? [offsiteSmartGroup] : [],
       requiredProfileNames: parseCsv(env.JAMF_REQUIRED_PROFILE_NAMES_CLAYTON),
@@ -78,6 +79,7 @@ async function processLocationSelection(body, env) {
       label: "Offsite",
       extensionAttributeValue: "True",
       destinationGroupName: offsiteSmartGroup,
+      oppositeGroupName: claytonSmartGroup,
       requiredGroups: enableGroupCheck ? [offsiteSmartGroup] : [],
       excludedGroups: enableGroupCheck ? [claytonSmartGroup] : [],
       requiredProfileNames: parseCsv(env.JAMF_REQUIRED_PROFILE_NAMES_OFFSITE),
@@ -109,6 +111,12 @@ async function processLocationSelection(body, env) {
     locationConfig.destinationGroupName,
     device.id,
   );
+  const oppositeGroupState = await tryFetchGroupMembership(
+    accessToken,
+    jamfBaseUrl,
+    locationConfig.oppositeGroupName,
+    device.id,
+  );
   const desiredExtensionAttributeValue = locationConfig.extensionAttributeValue;
   const currentValue = getExtensionAttributeValue(
     device.raw,
@@ -117,6 +125,7 @@ async function processLocationSelection(body, env) {
 
   if (
     destinationGroupState?.isMember &&
+    oppositeGroupState?.isMember === false &&
     normalizeCompare(currentValue) === normalizeCompare(desiredExtensionAttributeValue)
   ) {
     return {
