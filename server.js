@@ -29,13 +29,15 @@ const CLAYTON_SMART_GROUP_NAME =
   process.env.JAMF_CLAYTON_SMART_GROUP_NAME || "Academy iPads";
 const OFFSITE_SMART_GROUP_NAME =
   process.env.JAMF_OFFSITE_SMART_GROUP_NAME || "No_Kronos";
+const ENABLE_GROUP_CHECK =
+  normalizeCompare(process.env.JAMF_ENABLE_GROUP_CHECK) === "true";
 
 const LOCATION_CONFIG = {
   clayton: {
     label: "EMS Academy: Clayton",
     extensionAttributeValue: "False",
-    requiredGroups: [CLAYTON_SMART_GROUP_NAME],
-    excludedGroups: [OFFSITE_SMART_GROUP_NAME],
+    requiredGroups: ENABLE_GROUP_CHECK ? [CLAYTON_SMART_GROUP_NAME] : [],
+    excludedGroups: ENABLE_GROUP_CHECK ? [OFFSITE_SMART_GROUP_NAME] : [],
     requiredProfileNames: parseCsv(process.env.JAMF_REQUIRED_PROFILE_NAMES_CLAYTON),
     requiredProfileIdentifiers: parseCsv(
       process.env.JAMF_REQUIRED_PROFILE_IDENTIFIERS_CLAYTON,
@@ -44,8 +46,8 @@ const LOCATION_CONFIG = {
   offsite: {
     label: "Offsite",
     extensionAttributeValue: "True",
-    requiredGroups: [OFFSITE_SMART_GROUP_NAME],
-    excludedGroups: [CLAYTON_SMART_GROUP_NAME],
+    requiredGroups: ENABLE_GROUP_CHECK ? [OFFSITE_SMART_GROUP_NAME] : [],
+    excludedGroups: ENABLE_GROUP_CHECK ? [CLAYTON_SMART_GROUP_NAME] : [],
     requiredProfileNames: parseCsv(process.env.JAMF_REQUIRED_PROFILE_NAMES_OFFSITE),
     requiredProfileIdentifiers: parseCsv(
       process.env.JAMF_REQUIRED_PROFILE_IDENTIFIERS_OFFSITE,
@@ -322,6 +324,30 @@ async function waitForDesiredState(accessToken, deviceId, location) {
   const requiredIdentifiers = location.requiredProfileIdentifiers;
   const requiredGroups = location.requiredGroups || [];
   const excludedGroups = location.excludedGroups || [];
+  const wantsGroupCheck = requiredGroups.length > 0 || excludedGroups.length > 0;
+  const wantsProfileCheck =
+    requiredNames.length > 0 || requiredIdentifiers.length > 0;
+
+  if (!wantsGroupCheck && !wantsProfileCheck) {
+    return {
+      checked: false,
+      ready: true,
+      groupState: {
+        checked: false,
+        ready: true,
+        matchedGroups: [],
+        states: [],
+      },
+      profileState: {
+        checked: false,
+        ready: true,
+        matchedProfiles: [],
+      },
+      matchedProfiles: [],
+      reason:
+        "No group or profile readiness checks are configured. Redirecting after Jamf update and push.",
+    };
+  }
 
   const deadline = Date.now() + PROFILE_POLL_TIMEOUT_MS;
   let lastSeenProfiles = [];
@@ -331,18 +357,29 @@ async function waitForDesiredState(accessToken, deviceId, location) {
     const device = await fetchMobileDeviceById(accessToken, deviceId);
     const installedProfiles = extractInstalledProfiles(device.raw);
     lastSeenProfiles = installedProfiles;
-    const profileMatch = matchProfiles(
-      installedProfiles,
-      requiredNames,
-      requiredIdentifiers,
-    );
-    const groupStates = await Promise.all(
-      [...requiredGroups, ...excludedGroups].map((groupName) =>
-        fetchGroupMembership(accessToken, groupName, deviceId),
-      ),
-    );
+    const profileMatch = wantsProfileCheck
+      ? matchProfiles(installedProfiles, requiredNames, requiredIdentifiers)
+      : {
+          checked: false,
+          ready: true,
+          matchedProfiles: [],
+        };
+    const groupStates = wantsGroupCheck
+      ? await Promise.all(
+          [...requiredGroups, ...excludedGroups].map((groupName) =>
+            fetchGroupMembership(accessToken, groupName, deviceId),
+          ),
+        )
+      : [];
     lastGroupStates = groupStates;
-    const groupMatch = evaluateGroupStates(groupStates, requiredGroups);
+    const groupMatch = wantsGroupCheck
+      ? evaluateGroupStates(groupStates, requiredGroups)
+      : {
+          checked: false,
+          ready: true,
+          matchedGroups: [],
+          states: [],
+        };
 
     if (groupMatch.ready && profileMatch.ready) {
       return {

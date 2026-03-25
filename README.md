@@ -34,6 +34,7 @@ Copy [`.env.example`](/Users/patrickmcilhenney/Documents/Timeclock_Selector/.env
 - `JAMF_CLIENT_SECRET`: the Jamf API client secret for client ID `ca51239e-a181-437d-b0ca-1f402eb939c7`
 - `JAMF_EXTENSION_ATTRIBUTE_NAME`: defaults to `No KRONOS`
 - `JAMF_BASE_URL`: your Jamf Pro URL, for example `https://your-instance.jamfcloud.com`
+- `JAMF_ENABLE_GROUP_CHECK`: defaults to `false`; set to `true` only if you want the Worker to wait on Jamf smart-group membership
 - `JAMF_CLAYTON_SMART_GROUP_NAME`: defaults to `Academy iPads`
 - `JAMF_OFFSITE_SMART_GROUP_NAME`: defaults to `No_Kronos`
 
