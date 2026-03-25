@@ -96,20 +96,29 @@ async function processLocationSelection(body, env) {
     jamfClientId,
     jamfClientSecret,
   );
+  const extensionAttributeDefinition = await fetchMobileDeviceExtensionAttribute(
+    accessToken,
+    jamfBaseUrl,
+    jamfExtensionAttributeId,
+  );
   const device = await fetchMobileDevice(accessToken, jamfBaseUrl, serialNumber);
+  const desiredExtensionAttributeValue = resolveExtensionAttributeValue(
+    extensionAttributeDefinition,
+    locationConfig.extensionAttributeValue,
+  );
   const currentValue = getExtensionAttributeValue(
     device.raw,
     jamfExtensionAttributeId,
   );
 
   const updated =
-    currentValue !== locationConfig.extensionAttributeValue
+    normalizeCompare(currentValue) !== normalizeCompare(desiredExtensionAttributeValue)
       ? await updateExtensionAttribute(
           accessToken,
           jamfBaseUrl,
           device.id,
           jamfExtensionAttributeId,
-          locationConfig.extensionAttributeValue,
+          desiredExtensionAttributeValue,
         )
       : false;
 
@@ -134,7 +143,7 @@ async function processLocationSelection(body, env) {
     location: locationConfig.label,
     extensionAttribute: {
       id: jamfExtensionAttributeId,
-      value: locationConfig.extensionAttributeValue,
+      value: desiredExtensionAttributeValue,
       changed: updated,
     },
     readiness,
@@ -203,6 +212,32 @@ async function fetchMobileDevice(accessToken, jamfBaseUrl, serialNumber) {
     id: deviceId,
     raw: mobileDevice,
   };
+}
+
+async function fetchMobileDeviceExtensionAttribute(
+  accessToken,
+  jamfBaseUrl,
+  attributeId,
+) {
+  const response = await fetch(
+    `${jamfBaseUrl}/JSSResource/mobiledeviceextensionattributes/id/${encodeURIComponent(
+      attributeId,
+    )}`,
+    {
+      headers: jamfHeaders(accessToken),
+    },
+  );
+
+  const payload = await readResponseJson(response);
+  if (!response.ok) {
+    throw httpError(
+      502,
+      `Unable to read Jamf mobile device extension attribute #${attributeId}.`,
+      JSON.stringify(payload),
+    );
+  }
+
+  return payload.mobile_device_extension_attribute || payload;
 }
 
 async function fetchMobileDeviceById(accessToken, jamfBaseUrl, deviceId) {
@@ -274,7 +309,11 @@ async function updateExtensionAttribute(
 
   const payload = await response.text();
   if (!response.ok) {
-    throw httpError(502, "Jamf extension attribute update failed.", payload);
+    throw httpError(
+      502,
+      summarizeJamfFailure("Jamf extension attribute update failed.", payload),
+      payload,
+    );
   }
 
   return true;
@@ -549,6 +588,43 @@ function dedupeProfiles(profiles) {
   });
 }
 
+function resolveExtensionAttributeValue(definition, desiredValue) {
+  const normalizedDesiredValue = normalizeCompare(desiredValue);
+  const popupChoices = extractPopupChoices(definition);
+  if (popupChoices.length > 0) {
+    const exactChoice = popupChoices.find(
+      (choice) => normalizeCompare(choice) === normalizedDesiredValue,
+    );
+    if (!exactChoice) {
+      throw httpError(
+        400,
+        `Jamf extension attribute #${definition.id || "?"} does not offer "${desiredValue}" as a choice.`,
+      );
+    }
+    return exactChoice;
+  }
+
+  const inputType = normalizeCompare(definition?.input_type?.type);
+  if (inputType === "checkbox") {
+    if (normalizedDesiredValue === "true" || normalizedDesiredValue === "false") {
+      return normalizedDesiredValue;
+    }
+  }
+
+  return desiredValue;
+}
+
+function extractPopupChoices(definition) {
+  const choices = definition?.input_type?.popup_choices?.choice;
+  if (Array.isArray(choices)) {
+    return choices.map(stringOrEmpty).filter(Boolean);
+  }
+  if (choices) {
+    return [stringOrEmpty(choices)].filter(Boolean);
+  }
+  return [];
+}
+
 function requireEnv(env, name) {
   const value = env[name];
   if (!value) {
@@ -598,4 +674,18 @@ function jsonResponse(payload, status = 200) {
       "Cache-Control": "no-store",
     },
   });
+}
+
+function summarizeJamfFailure(prefix, rawPayload) {
+  const text = String(rawPayload || "").replace(/\s+/g, " ").trim();
+  if (!text) {
+    return prefix;
+  }
+
+  const messageMatch =
+    text.match(/<message>(.*?)<\/message>/i) ||
+    text.match(/<p>(.*?)<\/p>/i) ||
+    text.match(/"message"\s*:\s*"([^"]+)"/i);
+  const detail = messageMatch ? messageMatch[1] : text.slice(0, 220);
+  return `${prefix} ${detail}`.trim();
 }
