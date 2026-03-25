@@ -5,6 +5,7 @@ const statusCopy = document.querySelector(".status-copy");
 const processingOverlay = document.querySelector(".processing-overlay");
 const processingTitle = document.querySelector(".processing-title");
 const processingCopy = document.querySelector(".processing-copy");
+const launchOverlay = document.querySelector(".launch-overlay");
 
 const STATUS_STEPS = {
   locating: {
@@ -69,12 +70,11 @@ buttons.forEach((button) => {
         throw new Error(payload.error || "Unable to process device selection.");
       }
 
-      if (!document.body.classList.contains("processing")) {
-        setBusy(false);
-      }
       setStatus("success", STATUS_STEPS.redirect.title, STATUS_STEPS.redirect.copy);
+      setBusy(false);
+      beginLaunch();
       window.setTimeout(() => {
-        window.location.assign(payload.redirectUrl);
+        window.location.replace(payload.redirectUrl);
       }, payload.redirectDelayMs || 900);
     } catch (error) {
       window.clearTimeout(overlayTimer);
@@ -95,6 +95,11 @@ function setBusy(isBusy) {
   setButtonsDisabled(isBusy);
   processingOverlay.hidden = !isBusy;
   processingOverlay.setAttribute("aria-hidden", String(!isBusy));
+  if (isBusy) {
+    document.body.classList.remove("launching");
+    launchOverlay.hidden = true;
+    launchOverlay.setAttribute("aria-hidden", "true");
+  }
 }
 
 function setButtonsDisabled(isDisabled) {
@@ -162,6 +167,12 @@ function normalizeSerial(value) {
 
 function pause(ms) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+function beginLaunch() {
+  document.body.classList.add("launching");
+  launchOverlay.hidden = false;
+  launchOverlay.setAttribute("aria-hidden", "false");
 }
 
 function safeDecodeURIComponent(value) {

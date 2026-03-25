@@ -242,6 +242,44 @@ h1 {
   display: none !important;
 }
 
+.launch-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background:
+    radial-gradient(circle at top right, rgba(255, 207, 0, 0.18), transparent 30%),
+    linear-gradient(180deg, rgba(3, 11, 19, 0.98), rgba(7, 22, 36, 0.98));
+}
+
+.launch-overlay[hidden] {
+  display: none !important;
+}
+
+.launch-card {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.launch-logo {
+  width: clamp(96px, 22vw, 148px);
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.34));
+}
+
+.launch-title {
+  margin: 0;
+  font-size: clamp(1.4rem, 3.4vw, 2rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .processing-card {
   width: min(100%, 440px);
   display: grid;
@@ -292,6 +330,17 @@ body.processing .hero-card {
 
 body.processing .status-panel {
   opacity: 0;
+}
+
+body.launching {
+  background:
+    radial-gradient(circle at top right, rgba(255, 207, 0, 0.14), transparent 30%),
+    linear-gradient(180deg, #020910 0%, #071624 100%);
+}
+
+body.launching .app-shell {
+  opacity: 0;
+  transition: opacity 180ms ease;
 }
 
 @keyframes spin {

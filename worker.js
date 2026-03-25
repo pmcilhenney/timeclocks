@@ -111,12 +111,6 @@ async function processLocationSelection(body, env) {
     locationConfig.destinationGroupName,
     device.id,
   );
-  const oppositeGroupState = await tryFetchGroupMembership(
-    accessToken,
-    jamfBaseUrl,
-    locationConfig.oppositeGroupName,
-    device.id,
-  );
   const desiredExtensionAttributeValue = locationConfig.extensionAttributeValue;
   const currentValue = getExtensionAttributeValue(
     device.raw,
@@ -125,7 +119,6 @@ async function processLocationSelection(body, env) {
 
   if (
     destinationGroupState?.isMember &&
-    oppositeGroupState?.isMember === false &&
     normalizeCompare(currentValue) === normalizeCompare(desiredExtensionAttributeValue)
   ) {
     return {
