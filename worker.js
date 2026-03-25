@@ -109,8 +109,16 @@ async function processLocationSelection(body, env) {
     locationConfig.destinationGroupName,
     device.id,
   );
+  const desiredExtensionAttributeValue = locationConfig.extensionAttributeValue;
+  const currentValue = getExtensionAttributeValue(
+    device.raw,
+    jamfExtensionAttributeId,
+  );
 
-  if (destinationGroupState?.isMember) {
+  if (
+    destinationGroupState?.isMember &&
+    normalizeCompare(currentValue) === normalizeCompare(desiredExtensionAttributeValue)
+  ) {
     return {
       ok: true,
       fastPath: true,
@@ -122,16 +130,10 @@ async function processLocationSelection(body, env) {
       readiness: {
         checked: true,
         ready: true,
-        reason: `Device is already in ${locationConfig.destinationGroupName}.`,
+        reason: `Device already matches ${locationConfig.label}.`,
       },
     };
   }
-
-  const desiredExtensionAttributeValue = locationConfig.extensionAttributeValue;
-  const currentValue = getExtensionAttributeValue(
-    device.raw,
-    jamfExtensionAttributeId,
-  );
 
   const updated =
     normalizeCompare(currentValue) !== normalizeCompare(desiredExtensionAttributeValue)
