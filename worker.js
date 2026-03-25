@@ -113,8 +113,9 @@ async function processLocationSelection(body, env) {
       ? await updateExtensionAttribute(
           accessToken,
           jamfBaseUrl,
-          device.id,
+          serialNumber,
           jamfExtensionAttributeId,
+          extensionAttributeDefinition.name || "No KRONOS",
           desiredExtensionAttributeValue,
         )
       : false;
@@ -298,8 +299,9 @@ function getExtensionAttributeValue(device, attributeId) {
 async function updateExtensionAttribute(
   accessToken,
   jamfBaseUrl,
-  deviceId,
+  serialNumber,
   attributeId,
+  attributeName,
   value,
 ) {
   const xmlBody = [
@@ -307,6 +309,7 @@ async function updateExtensionAttribute(
     "  <extension_attributes>",
     "    <extension_attribute>",
     `      <id>${escapeXml(attributeId)}</id>`,
+    `      <name>${escapeXml(attributeName)}</name>`,
     `      <value>${escapeXml(value)}</value>`,
     "    </extension_attribute>",
     "  </extension_attributes>",
@@ -314,7 +317,9 @@ async function updateExtensionAttribute(
   ].join("\n");
 
   const response = await fetch(
-    `${jamfBaseUrl}/JSSResource/mobiledevices/id/${encodeURIComponent(deviceId)}`,
+    `${jamfBaseUrl}/JSSResource/mobiledevices/serialnumber/${encodeURIComponent(
+      serialNumber,
+    )}`,
     {
       method: "PUT",
       headers: {
@@ -607,15 +612,6 @@ function dedupeProfiles(profiles) {
 }
 
 function getAuthConfig(env) {
-  const username = stringOrEmpty(env.JAMF_USERNAME);
-  const password = stringOrEmpty(env.JAMF_PASSWORD);
-  if (username && password) {
-    return {
-      mode: "user",
-      basicAuth: btoa(`${username}:${password}`),
-    };
-  }
-
   return {
     mode: "client",
     clientId: env.JAMF_CLIENT_ID || "ca51239e-a181-437d-b0ca-1f402eb939c7",

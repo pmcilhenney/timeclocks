@@ -19,13 +19,6 @@ Set the Jamf secret as a Worker secret:
 npx wrangler secret put JAMF_CLIENT_SECRET
 ```
 
-If your Jamf tenant rejects the Classic mobile-device `PUT` when using client credentials, set a Jamf service account instead and the app will use that token flow for all Jamf calls:
-
-```bash
-npx wrangler secret put JAMF_USERNAME
-npx wrangler secret put JAMF_PASSWORD
-```
-
 Then deploy:
 
 ```bash
@@ -39,7 +32,6 @@ You can also set `JAMF_BASE_URL` as either a Worker secret or a normal variable 
 Copy [`.env.example`](/Users/patrickmcilhenney/Documents/Timeclock_Selector/.env.example) into local development if you want to keep using the Node server, or mirror the same values into Cloudflare Worker vars/secrets:
 
 - `JAMF_CLIENT_SECRET`: the Jamf API client secret for client ID `ca51239e-a181-437d-b0ca-1f402eb939c7`
-- `JAMF_USERNAME` / `JAMF_PASSWORD`: optional Jamf service-account credentials; if set, the app uses user-token auth instead of client credentials
 - `JAMF_BASE_URL`: your Jamf Pro URL, for example `https://your-instance.jamfcloud.com`
 - `JAMF_CLAYTON_SMART_GROUP_NAME`: defaults to `Academy iPads`
 - `JAMF_OFFSITE_SMART_GROUP_NAME`: defaults to `No_Kronos`
