@@ -11,7 +11,9 @@ const PUBLIC_DIR = path.join(__dirname, "public");
 const JAMF_BASE_URL = requireEnv("JAMF_BASE_URL").replace(/\/+$/, "");
 const JAMF_CLIENT_ID =
   process.env.JAMF_CLIENT_ID || "ca51239e-a181-437d-b0ca-1f402eb939c7";
-const JAMF_CLIENT_SECRET = requireEnv("JAMF_CLIENT_SECRET");
+const JAMF_CLIENT_SECRET = process.env.JAMF_CLIENT_SECRET || "";
+const JAMF_USERNAME = process.env.JAMF_USERNAME || "";
+const JAMF_PASSWORD = process.env.JAMF_PASSWORD || "";
 const JAMF_EXTENSION_ATTRIBUTE_ID = Number(
   process.env.JAMF_EXTENSION_ATTRIBUTE_ID || 20,
 );
@@ -165,6 +167,36 @@ async function processLocationSelection(body) {
 }
 
 async function fetchAccessToken() {
+  if (JAMF_USERNAME && JAMF_PASSWORD) {
+    const response = await fetch(`${JAMF_BASE_URL}/api/v1/auth/token`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Basic ${Buffer.from(
+          `${JAMF_USERNAME}:${JAMF_PASSWORD}`,
+        ).toString("base64")}`,
+      },
+    });
+
+    const payload = await readResponseJson(response);
+
+    if (!response.ok || !payload.token) {
+      throw httpError(
+        502,
+        "Jamf user token request failed.",
+        payload.error_description || payload.error || JSON.stringify(payload),
+      );
+    }
+
+    return payload.token;
+  }
+
+  if (!JAMF_CLIENT_SECRET) {
+    throw new Error(
+      "Missing Jamf auth. Set JAMF_CLIENT_SECRET or JAMF_USERNAME/JAMF_PASSWORD.",
+    );
+  }
+
   const params = new URLSearchParams({
     grant_type: "client_credentials",
     client_id: JAMF_CLIENT_ID,

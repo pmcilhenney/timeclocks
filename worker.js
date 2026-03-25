@@ -41,9 +41,7 @@ export default {
 
 async function processLocationSelection(body, env) {
   const jamfBaseUrl = requireEnv(env, "JAMF_BASE_URL").replace(/\/+$/, "");
-  const jamfClientId =
-    env.JAMF_CLIENT_ID || "ca51239e-a181-437d-b0ca-1f402eb939c7";
-  const jamfClientSecret = requireEnv(env, "JAMF_CLIENT_SECRET");
+  const authConfig = getAuthConfig(env);
   const jamfExtensionAttributeId = Number(env.JAMF_EXTENSION_ATTRIBUTE_ID || 20);
   const pollTimeoutMs = Number(
     env.JAMF_PROFILE_POLL_TIMEOUT_MS || DEFAULT_POLL_TIMEOUT_MS,
@@ -93,8 +91,7 @@ async function processLocationSelection(body, env) {
 
   const accessToken = await fetchAccessToken(
     jamfBaseUrl,
-    jamfClientId,
-    jamfClientSecret,
+    authConfig,
   );
   const extensionAttributeDefinition = await fetchMobileDeviceExtensionAttribute(
     accessToken,
@@ -151,11 +148,32 @@ async function processLocationSelection(body, env) {
   };
 }
 
-async function fetchAccessToken(jamfBaseUrl, clientId, clientSecret) {
+async function fetchAccessToken(jamfBaseUrl, authConfig) {
+  if (authConfig.mode === "user") {
+    const response = await fetch(`${jamfBaseUrl}/api/v1/auth/token`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Basic ${authConfig.basicAuth}`,
+      },
+    });
+
+    const payload = await readResponseJson(response);
+    if (!response.ok || !payload.token) {
+      throw httpError(
+        502,
+        "Jamf user token request failed.",
+        payload.error_description || payload.error || JSON.stringify(payload),
+      );
+    }
+
+    return payload.token;
+  }
+
   const params = new URLSearchParams({
     grant_type: "client_credentials",
-    client_id: clientId,
-    client_secret: clientSecret,
+    client_id: authConfig.clientId,
+    client_secret: authConfig.clientSecret,
   });
 
   const response = await fetch(`${jamfBaseUrl}/api/oauth/token`, {
@@ -586,6 +604,23 @@ function dedupeProfiles(profiles) {
     seen.add(key);
     return true;
   });
+}
+
+function getAuthConfig(env) {
+  const username = stringOrEmpty(env.JAMF_USERNAME);
+  const password = stringOrEmpty(env.JAMF_PASSWORD);
+  if (username && password) {
+    return {
+      mode: "user",
+      basicAuth: btoa(`${username}:${password}`),
+    };
+  }
+
+  return {
+    mode: "client",
+    clientId: env.JAMF_CLIENT_ID || "ca51239e-a181-437d-b0ca-1f402eb939c7",
+    clientSecret: requireEnv(env, "JAMF_CLIENT_SECRET"),
+  };
 }
 
 function resolveExtensionAttributeValue(definition, desiredValue) {
