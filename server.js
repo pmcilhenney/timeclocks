@@ -189,7 +189,7 @@ async function fetchMobileDevice(accessToken, serialNumber) {
   const response = await fetch(
     `${JAMF_BASE_URL}/JSSResource/mobiledevices/serialnumber/${encodeURIComponent(
       serialNumber,
-    )}`,
+    )}/subset/General&ExtensionAttributes`,
     {
       headers: jamfHeaders(accessToken),
     },
@@ -206,10 +206,14 @@ async function fetchMobileDevice(accessToken, serialNumber) {
   }
 
   const mobileDevice = payload.mobile_device || payload;
-  const deviceId = Number(mobileDevice.id);
+  const deviceId = extractDeviceId(mobileDevice);
 
   if (!deviceId) {
-    throw httpError(502, "Jamf returned a mobile device without an ID.");
+    throw httpError(
+      502,
+      "Jamf returned a mobile device without an ID.",
+      JSON.stringify(mobileDevice),
+    );
   }
 
   return {
@@ -219,7 +223,10 @@ async function fetchMobileDevice(accessToken, serialNumber) {
 }
 
 function getExtensionAttributeValue(device, attributeId) {
-  const attributes = device.raw.extension_attributes || [];
+  const attributes =
+    device.raw.extension_attributes ||
+    device.raw.general?.extension_attributes ||
+    [];
   const match = attributes.find(
     (attribute) => Number(attribute.id) === Number(attributeId),
   );
@@ -349,7 +356,9 @@ async function waitForDesiredState(accessToken, deviceId, location) {
 
 async function fetchMobileDeviceById(accessToken, deviceId) {
   const response = await fetch(
-    `${JAMF_BASE_URL}/JSSResource/mobiledevices/id/${encodeURIComponent(deviceId)}`,
+    `${JAMF_BASE_URL}/JSSResource/mobiledevices/id/${encodeURIComponent(
+      deviceId,
+    )}/subset/General&ExtensionAttributes&ConfigurationProfiles`,
     {
       headers: jamfHeaders(accessToken),
     },
@@ -363,7 +372,7 @@ async function fetchMobileDeviceById(accessToken, deviceId) {
 
   const mobileDevice = payload.mobile_device || payload;
   return {
-    id: Number(mobileDevice.id) || deviceId,
+    id: extractDeviceId(mobileDevice) || deviceId,
     raw: mobileDevice,
   };
 }
@@ -515,6 +524,23 @@ function parseCsv(value) {
 
 function stringOrEmpty(value) {
   return value == null ? "" : String(value).trim();
+}
+
+function extractDeviceId(mobileDevice) {
+  const candidates = [
+    mobileDevice?.id,
+    mobileDevice?.general?.id,
+    mobileDevice?.general?.mobile_device_id,
+  ];
+
+  for (const candidate of candidates) {
+    const parsed = Number(candidate);
+    if (parsed) {
+      return parsed;
+    }
+  }
+
+  return 0;
 }
 
 function normalizeCompare(value) {

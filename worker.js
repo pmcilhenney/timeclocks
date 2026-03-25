@@ -174,7 +174,7 @@ async function fetchMobileDevice(accessToken, jamfBaseUrl, serialNumber) {
   const response = await fetch(
     `${jamfBaseUrl}/JSSResource/mobiledevices/serialnumber/${encodeURIComponent(
       serialNumber,
-    )}`,
+    )}/subset/General&ExtensionAttributes`,
     {
       headers: jamfHeaders(accessToken),
     },
@@ -190,9 +190,13 @@ async function fetchMobileDevice(accessToken, jamfBaseUrl, serialNumber) {
   }
 
   const mobileDevice = payload.mobile_device || payload;
-  const deviceId = Number(mobileDevice.id);
+  const deviceId = extractDeviceId(mobileDevice);
   if (!deviceId) {
-    throw httpError(502, "Jamf returned a mobile device without an ID.");
+    throw httpError(
+      502,
+      "Jamf returned a mobile device without an ID.",
+      JSON.stringify(mobileDevice),
+    );
   }
 
   return {
@@ -203,7 +207,9 @@ async function fetchMobileDevice(accessToken, jamfBaseUrl, serialNumber) {
 
 async function fetchMobileDeviceById(accessToken, jamfBaseUrl, deviceId) {
   const response = await fetch(
-    `${jamfBaseUrl}/JSSResource/mobiledevices/id/${encodeURIComponent(deviceId)}`,
+    `${jamfBaseUrl}/JSSResource/mobiledevices/id/${encodeURIComponent(
+      deviceId,
+    )}/subset/General&ExtensionAttributes&ConfigurationProfiles`,
     {
       headers: jamfHeaders(accessToken),
     },
@@ -220,13 +226,16 @@ async function fetchMobileDeviceById(accessToken, jamfBaseUrl, deviceId) {
 
   const mobileDevice = payload.mobile_device || payload;
   return {
-    id: Number(mobileDevice.id) || deviceId,
+    id: extractDeviceId(mobileDevice) || deviceId,
     raw: mobileDevice,
   };
 }
 
 function getExtensionAttributeValue(device, attributeId) {
-  const attributes = device.extension_attributes || [];
+  const attributes =
+    device.extension_attributes ||
+    device.general?.extension_attributes ||
+    [];
   const match = attributes.find(
     (attribute) => Number(attribute.id) === Number(attributeId),
   );
@@ -507,6 +516,23 @@ function normalizeCompare(value) {
 
 function stringOrEmpty(value) {
   return value == null ? "" : String(value).trim();
+}
+
+function extractDeviceId(mobileDevice) {
+  const candidates = [
+    mobileDevice?.id,
+    mobileDevice?.general?.id,
+    mobileDevice?.general?.mobile_device_id,
+  ];
+
+  for (const candidate of candidates) {
+    const parsed = Number(candidate);
+    if (parsed) {
+      return parsed;
+    }
+  }
+
+  return 0;
 }
 
 function dedupeProfiles(profiles) {
