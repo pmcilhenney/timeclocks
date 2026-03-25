@@ -25,6 +25,9 @@ const PROFILE_POLL_TIMEOUT_MS = Number(
 const PROFILE_POLL_INTERVAL_MS = Number(
   process.env.JAMF_PROFILE_POLL_INTERVAL_MS || 5000,
 );
+const POST_UPDATE_DELAY_MS = Number(
+  process.env.JAMF_POST_UPDATE_DELAY_MS || 15000,
+);
 const CLAYTON_SMART_GROUP_NAME =
   process.env.JAMF_CLAYTON_SMART_GROUP_NAME || "Academy iPads";
 const OFFSITE_SMART_GROUP_NAME =
@@ -141,6 +144,10 @@ async function processLocationSelection(body) {
     sendInventoryUpdate(accessToken, device.id),
   ]);
 
+  if (POST_UPDATE_DELAY_MS > 0) {
+    await delay(POST_UPDATE_DELAY_MS);
+  }
+
   const readinessResult = await waitForDesiredState(
     accessToken,
     device.id,
@@ -159,6 +166,7 @@ async function processLocationSelection(body) {
     },
     readiness: readinessResult,
     redirectUrl: TIMECLOCK_URL,
+    redirectDelayMs: 900,
   };
 }
 

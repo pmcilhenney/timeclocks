@@ -1,6 +1,7 @@
 const TIMECLOCK_URL = "https://kiosk-secure4.aladtec.com/gcems/kiosk";
 const DEFAULT_POLL_TIMEOUT_MS = 180000;
 const DEFAULT_POLL_INTERVAL_MS = 5000;
+const DEFAULT_POST_UPDATE_DELAY_MS = 15000;
 
 export default {
   async fetch(request, env) {
@@ -50,6 +51,9 @@ async function processLocationSelection(body, env) {
   );
   const pollIntervalMs = Number(
     env.JAMF_PROFILE_POLL_INTERVAL_MS || DEFAULT_POLL_INTERVAL_MS,
+  );
+  const postUpdateDelayMs = Number(
+    env.JAMF_POST_UPDATE_DELAY_MS || DEFAULT_POST_UPDATE_DELAY_MS,
   );
   const claytonSmartGroup =
     env.JAMF_CLAYTON_SMART_GROUP_NAME || "Academy iPads";
@@ -120,6 +124,10 @@ async function processLocationSelection(body, env) {
     sendInventoryUpdate(accessToken, jamfBaseUrl, device.id),
   ]);
 
+  if (postUpdateDelayMs > 0) {
+    await delay(postUpdateDelayMs);
+  }
+
   const readiness = await waitForDesiredState({
     accessToken,
     jamfBaseUrl,
@@ -141,6 +149,7 @@ async function processLocationSelection(body, env) {
     },
     readiness,
     redirectUrl: env.TIMECLOCK_URL || TIMECLOCK_URL,
+    redirectDelayMs: 900,
   };
 }
 

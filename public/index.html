@@ -19,40 +19,37 @@
           <img class="brand-logo" src="/logo.png" alt="GCEMS Academy logo" />
           <p class="eyebrow">GCEMS Academy</p>
           <h1>Timeclock Access</h1>
-          <p class="intro">
-            Choose your location so this iPad receives the correct certificate profile
-            before opening the timeclock kiosk.
-          </p>
+          <p class="intro">Choose your timeclock location.</p>
         </div>
 
         <div class="location-grid" role="group" aria-label="Location selection">
           <button class="location-button" data-location="clayton">
             <span class="button-title">EMS Academy: Clayton</span>
-            <span class="button-subtitle">Use on-campus timeclock access</span>
+            <span class="button-subtitle">Academy campus</span>
           </button>
 
           <button class="location-button" data-location="offsite">
             <span class="button-title">Offsite</span>
-            <span class="button-subtitle">Use the non-academy device path</span>
+            <span class="button-subtitle">Outside the academy</span>
           </button>
         </div>
 
         <section class="status-panel" aria-live="polite" aria-atomic="true">
-          <div class="spinner-wrap" hidden>
-            <span class="spinner"></span>
-          </div>
-          <p class="status-title">Waiting for selection</p>
-          <p class="status-copy">
-            The device serial number will be read from the web clip URL automatically.
-          </p>
+          <p class="status-title">Select your location</p>
+          <p class="status-copy">We’ll get your timeclock ready and open it for you.</p>
         </section>
       </section>
     </main>
 
-    <template id="status-template">
-      <p class="status-title"></p>
-      <p class="status-copy"></p>
-    </template>
+    <div class="processing-overlay" hidden aria-hidden="true">
+      <div class="processing-card" role="status" aria-live="polite" aria-atomic="true">
+        <div class="processing-orbit">
+          <span class="spinner spinner-large"></span>
+        </div>
+        <p class="processing-title">Preparing your timeclock</p>
+        <p class="processing-copy">Please wait while we finish setup.</p>
+      </div>
+    </div>
 
     <script src="/app.js" defer></script>
   </body>

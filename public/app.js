@@ -1,25 +1,27 @@
 const buttons = Array.from(document.querySelectorAll(".location-button"));
 const statusPanel = document.querySelector(".status-panel");
-const spinnerWrap = document.querySelector(".spinner-wrap");
 const statusTitle = document.querySelector(".status-title");
 const statusCopy = document.querySelector(".status-copy");
+const processingOverlay = document.querySelector(".processing-overlay");
+const processingTitle = document.querySelector(".processing-title");
+const processingCopy = document.querySelector(".processing-copy");
 
 const STATUS_STEPS = {
   locating: {
-    title: "Looking up iPad",
-    copy: "Checking Jamf for this device using the serial number from the web clip URL.",
+    title: "Getting things ready",
+    copy: "Finding your iPad and preparing your timeclock.",
   },
   attribute: {
-    title: "Confirming device status",
-    copy: "Verifying the Timeclock extension attribute and updating it only if needed.",
+    title: "Saving your location",
+    copy: "Updating this iPad for the correct timeclock access.",
   },
   profiles: {
-    title: "Waiting for certificate profile",
-    copy: "Jamf is being polled until the required configuration profile appears on the iPad.",
+    title: "Finishing setup",
+    copy: "Please wait while the required access finishes downloading.",
   },
   redirect: {
     title: "Opening timeclock",
-    copy: "The device is ready. Redirecting to the GCEMS Academy timeclock now.",
+    copy: "Everything is ready. Opening your timeclock now.",
   },
 };
 
@@ -32,7 +34,7 @@ buttons.forEach((button) => {
       setStatus(
         "error",
         "Serial number missing",
-        "This web clip URL does not include a readable serial number. Add it as ?sn=SERIAL or ?serialNumber=SERIAL.",
+        "This iPad launch link is missing its device serial number.",
       );
       return;
     }
@@ -66,7 +68,7 @@ buttons.forEach((button) => {
       setStatus("success", STATUS_STEPS.redirect.title, STATUS_STEPS.redirect.copy);
       window.setTimeout(() => {
         window.location.assign(payload.redirectUrl);
-      }, 900);
+      }, payload.redirectDelayMs || 900);
     } catch (error) {
       window.clearTimeout(profileStatusTimer);
       setBusy(false);
@@ -80,17 +82,21 @@ buttons.forEach((button) => {
 });
 
 function setBusy(isBusy) {
+  document.body.classList.toggle("processing", isBusy);
   buttons.forEach((button) => {
     button.disabled = isBusy;
     button.setAttribute("aria-disabled", String(isBusy));
   });
-  spinnerWrap.hidden = !isBusy;
+  processingOverlay.hidden = !isBusy;
+  processingOverlay.setAttribute("aria-hidden", String(!isBusy));
 }
 
 function setStatus(tone, title, copy) {
   statusPanel.dataset.tone = tone;
   statusTitle.textContent = title;
   statusCopy.textContent = copy;
+  processingTitle.textContent = title;
+  processingCopy.textContent = copy;
 }
 
 function extractSerialNumber(rawUrl) {

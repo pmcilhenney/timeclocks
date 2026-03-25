@@ -46,6 +46,7 @@ Optional overrides:
 - `JAMF_EXTENSION_ATTRIBUTE_ID`: defaults to `20`
 - `JAMF_PROFILE_POLL_TIMEOUT_MS`: defaults to `180000`
 - `JAMF_PROFILE_POLL_INTERVAL_MS`: defaults to `5000`
+- `JAMF_POST_UPDATE_DELAY_MS`: defaults to `15000`; adds a built-in wait after the Jamf update and push so certificates and profiles have time to land before redirect
 
 ## How the web clip should launch
 
