@@ -1,0 +1,9 @@
+{
+  "name": "timeclock-selector",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GCEMS Academy timeclock selector landing page with Jamf Pro integration",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

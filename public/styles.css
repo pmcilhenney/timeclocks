@@ -1,0 +1,236 @@
+:root {
+  --academy-blue: #0071bc;
+  --academy-blue-deep: #205ca5;
+  --academy-gold: #ffcf00;
+  --academy-gold-warm: #ffd700;
+  --academy-ink: #08131f;
+  --academy-ink-soft: #193047;
+  --academy-mist: #e4e5f0;
+  --academy-white: #ffffff;
+  --success: #0f8e63;
+  --danger: #b3261e;
+  --shadow: 0 24px 60px rgba(8, 19, 31, 0.24);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: "Barlow", sans-serif;
+  color: var(--academy-white);
+  background:
+    radial-gradient(circle at top right, rgba(255, 207, 0, 0.24), transparent 28%),
+    radial-gradient(circle at bottom left, rgba(228, 229, 240, 0.14), transparent 30%),
+    linear-gradient(145deg, #03111d 0%, #0d2c4a 48%, #0071bc 100%);
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: auto;
+  border-radius: 999px;
+  filter: blur(24px);
+  pointer-events: none;
+}
+
+body::before {
+  width: 16rem;
+  height: 16rem;
+  top: 7%;
+  right: -3rem;
+  background: rgba(255, 207, 0, 0.28);
+}
+
+body::after {
+  width: 22rem;
+  height: 22rem;
+  bottom: -8rem;
+  left: -6rem;
+  background: rgba(228, 229, 240, 0.16);
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.25rem;
+}
+
+.hero-card {
+  width: min(100%, 860px);
+  padding: 1.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 32px;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06)),
+    rgba(7, 22, 36, 0.74);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(20px);
+}
+
+.brand-lockup {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.5rem;
+}
+
+.brand-logo {
+  width: clamp(120px, 23vw, 185px);
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.24));
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.9rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--academy-gold);
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 5vw, 3.8rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.intro {
+  max-width: 36rem;
+  margin: 0.4rem 0 0;
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.location-grid {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.location-button {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 1.2rem 1.25rem;
+  border: 0;
+  border-radius: 20px;
+  background:
+    linear-gradient(140deg, rgba(255, 207, 0, 0.96), rgba(255, 215, 0, 0.84));
+  color: var(--academy-ink);
+  text-align: left;
+  box-shadow: 0 16px 28px rgba(255, 207, 0, 0.18);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.location-button:nth-child(2) {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(228, 229, 240, 0.88));
+}
+
+.location-button:active {
+  transform: translateY(1px) scale(0.995);
+}
+
+.location-button:focus-visible,
+.location-button:hover {
+  outline: none;
+  transform: translateY(-2px);
+  box-shadow: 0 18px 36px rgba(8, 19, 31, 0.28);
+  filter: saturate(1.05);
+}
+
+.location-button[disabled] {
+  cursor: wait;
+  opacity: 0.76;
+}
+
+.button-title {
+  font-size: clamp(1.1rem, 2.4vw, 1.4rem);
+  font-weight: 800;
+}
+
+.button-subtitle {
+  font-size: 0.98rem;
+  color: rgba(8, 19, 31, 0.7);
+}
+
+.status-panel {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  padding: 1.1rem 1rem 1rem;
+  border-radius: 22px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.spinner-wrap {
+  min-height: 48px;
+  display: grid;
+  place-items: center;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--academy-gold);
+  border-right-color: var(--academy-blue);
+  animation: spin 850ms linear infinite;
+}
+
+.status-title,
+.status-copy {
+  margin: 0;
+  text-align: center;
+}
+
+.status-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.status-copy {
+  color: rgba(255, 255, 255, 0.84);
+  line-height: 1.45;
+}
+
+.status-panel[data-tone="success"] .status-title {
+  color: #8ff1cd;
+}
+
+.status-panel[data-tone="error"] .status-title {
+  color: #ff9c93;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (min-width: 720px) {
+  .hero-card {
+    padding: 2.25rem;
+  }
+
+  .location-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
