@@ -15,6 +15,8 @@ const JAMF_CLIENT_SECRET = requireEnv("JAMF_CLIENT_SECRET");
 const JAMF_EXTENSION_ATTRIBUTE_ID = Number(
   process.env.JAMF_EXTENSION_ATTRIBUTE_ID || 20,
 );
+const JAMF_EXTENSION_ATTRIBUTE_NAME =
+  process.env.JAMF_EXTENSION_ATTRIBUTE_NAME || "No KRONOS";
 const TIMECLOCK_URL =
   process.env.TIMECLOCK_URL || "https://kiosk-secure4.aladtec.com/gcems/kiosk";
 const PROFILE_POLL_TIMEOUT_MS = Number(
@@ -115,15 +117,8 @@ async function processLocationSelection(body) {
   }
 
   const accessToken = await fetchAccessToken();
-  const extensionAttributeDefinition = await fetchMobileDeviceExtensionAttribute(
-    accessToken,
-    JAMF_EXTENSION_ATTRIBUTE_ID,
-  );
   const device = await fetchMobileDevice(accessToken, serialNumber);
-  const desiredExtensionAttributeValue = resolveExtensionAttributeValue(
-    extensionAttributeDefinition,
-    location.extensionAttributeValue,
-  );
+  const desiredExtensionAttributeValue = location.extensionAttributeValue;
   const currentValue = getExtensionAttributeValue(
     device,
     JAMF_EXTENSION_ATTRIBUTE_ID,
@@ -134,7 +129,7 @@ async function processLocationSelection(body) {
           accessToken,
           serialNumber,
           JAMF_EXTENSION_ATTRIBUTE_ID,
-          extensionAttributeDefinition.name || "No KRONOS",
+          JAMF_EXTENSION_ATTRIBUTE_NAME,
           desiredExtensionAttributeValue,
         )
       : false;
@@ -229,29 +224,6 @@ async function fetchMobileDevice(accessToken, serialNumber) {
     id: deviceId,
     raw: mobileDevice,
   };
-}
-
-async function fetchMobileDeviceExtensionAttribute(accessToken, attributeId) {
-  const response = await fetch(
-    `${JAMF_BASE_URL}/JSSResource/mobiledeviceextensionattributes/id/${encodeURIComponent(
-      attributeId,
-    )}`,
-    {
-      headers: jamfHeaders(accessToken),
-    },
-  );
-
-  const payload = await readResponseJson(response);
-
-  if (!response.ok) {
-    throw httpError(
-      502,
-      `Unable to read Jamf mobile device extension attribute #${attributeId}.`,
-      JSON.stringify(payload),
-    );
-  }
-
-  return payload.mobile_device_extension_attribute || payload;
 }
 
 function getExtensionAttributeValue(device, attributeId) {
@@ -600,43 +572,6 @@ function dedupeProfiles(profiles) {
     seen.add(key);
     return true;
   });
-}
-
-function resolveExtensionAttributeValue(definition, desiredValue) {
-  const normalizedDesiredValue = normalizeCompare(desiredValue);
-  const popupChoices = extractPopupChoices(definition);
-  if (popupChoices.length > 0) {
-    const exactChoice = popupChoices.find(
-      (choice) => normalizeCompare(choice) === normalizedDesiredValue,
-    );
-    if (!exactChoice) {
-      throw httpError(
-        400,
-        `Jamf extension attribute #${definition.id || "?"} does not offer "${desiredValue}" as a choice.`,
-      );
-    }
-    return exactChoice;
-  }
-
-  const inputType = normalizeCompare(definition?.input_type?.type);
-  if (inputType === "checkbox") {
-    if (normalizedDesiredValue === "true" || normalizedDesiredValue === "false") {
-      return normalizedDesiredValue;
-    }
-  }
-
-  return desiredValue;
-}
-
-function extractPopupChoices(definition) {
-  const choices = definition?.input_type?.popup_choices?.choice;
-  if (Array.isArray(choices)) {
-    return choices.map(stringOrEmpty).filter(Boolean);
-  }
-  if (choices) {
-    return [stringOrEmpty(choices)].filter(Boolean);
-  }
-  return [];
 }
 
 function delay(ms) {

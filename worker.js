@@ -43,6 +43,8 @@ async function processLocationSelection(body, env) {
   const jamfBaseUrl = requireEnv(env, "JAMF_BASE_URL").replace(/\/+$/, "");
   const authConfig = getAuthConfig(env);
   const jamfExtensionAttributeId = Number(env.JAMF_EXTENSION_ATTRIBUTE_ID || 20);
+  const jamfExtensionAttributeName =
+    env.JAMF_EXTENSION_ATTRIBUTE_NAME || "No KRONOS";
   const pollTimeoutMs = Number(
     env.JAMF_PROFILE_POLL_TIMEOUT_MS || DEFAULT_POLL_TIMEOUT_MS,
   );
@@ -93,16 +95,8 @@ async function processLocationSelection(body, env) {
     jamfBaseUrl,
     authConfig,
   );
-  const extensionAttributeDefinition = await fetchMobileDeviceExtensionAttribute(
-    accessToken,
-    jamfBaseUrl,
-    jamfExtensionAttributeId,
-  );
   const device = await fetchMobileDevice(accessToken, jamfBaseUrl, serialNumber);
-  const desiredExtensionAttributeValue = resolveExtensionAttributeValue(
-    extensionAttributeDefinition,
-    locationConfig.extensionAttributeValue,
-  );
+  const desiredExtensionAttributeValue = locationConfig.extensionAttributeValue;
   const currentValue = getExtensionAttributeValue(
     device.raw,
     jamfExtensionAttributeId,
@@ -115,7 +109,7 @@ async function processLocationSelection(body, env) {
           jamfBaseUrl,
           serialNumber,
           jamfExtensionAttributeId,
-          extensionAttributeDefinition.name || "No KRONOS",
+          jamfExtensionAttributeName,
           desiredExtensionAttributeValue,
         )
       : false;
@@ -231,32 +225,6 @@ async function fetchMobileDevice(accessToken, jamfBaseUrl, serialNumber) {
     id: deviceId,
     raw: mobileDevice,
   };
-}
-
-async function fetchMobileDeviceExtensionAttribute(
-  accessToken,
-  jamfBaseUrl,
-  attributeId,
-) {
-  const response = await fetch(
-    `${jamfBaseUrl}/JSSResource/mobiledeviceextensionattributes/id/${encodeURIComponent(
-      attributeId,
-    )}`,
-    {
-      headers: jamfHeaders(accessToken),
-    },
-  );
-
-  const payload = await readResponseJson(response);
-  if (!response.ok) {
-    throw httpError(
-      502,
-      `Unable to read Jamf mobile device extension attribute #${attributeId}.`,
-      JSON.stringify(payload),
-    );
-  }
-
-  return payload.mobile_device_extension_attribute || payload;
 }
 
 async function fetchMobileDeviceById(accessToken, jamfBaseUrl, deviceId) {
@@ -617,43 +585,6 @@ function getAuthConfig(env) {
     clientId: env.JAMF_CLIENT_ID || "ca51239e-a181-437d-b0ca-1f402eb939c7",
     clientSecret: requireEnv(env, "JAMF_CLIENT_SECRET"),
   };
-}
-
-function resolveExtensionAttributeValue(definition, desiredValue) {
-  const normalizedDesiredValue = normalizeCompare(desiredValue);
-  const popupChoices = extractPopupChoices(definition);
-  if (popupChoices.length > 0) {
-    const exactChoice = popupChoices.find(
-      (choice) => normalizeCompare(choice) === normalizedDesiredValue,
-    );
-    if (!exactChoice) {
-      throw httpError(
-        400,
-        `Jamf extension attribute #${definition.id || "?"} does not offer "${desiredValue}" as a choice.`,
-      );
-    }
-    return exactChoice;
-  }
-
-  const inputType = normalizeCompare(definition?.input_type?.type);
-  if (inputType === "checkbox") {
-    if (normalizedDesiredValue === "true" || normalizedDesiredValue === "false") {
-      return normalizedDesiredValue;
-    }
-  }
-
-  return desiredValue;
-}
-
-function extractPopupChoices(definition) {
-  const choices = definition?.input_type?.popup_choices?.choice;
-  if (Array.isArray(choices)) {
-    return choices.map(stringOrEmpty).filter(Boolean);
-  }
-  if (choices) {
-    return [stringOrEmpty(choices)].filter(Boolean);
-  }
-  return [];
 }
 
 function requireEnv(env, name) {
