@@ -1,0 +1,15 @@
+name = "timeclocks"
+main = "worker.js"
+compatibility_date = "2026-03-25"
+
+[assets]
+directory = "./public"
+
+[vars]
+JAMF_CLIENT_ID = "ca51239e-a181-437d-b0ca-1f402eb939c7"
+JAMF_EXTENSION_ATTRIBUTE_ID = "20"
+TIMECLOCK_URL = "https://kiosk-secure4.aladtec.com/gcems/kiosk"
+JAMF_CLAYTON_SMART_GROUP_NAME = "Academy iPads"
+JAMF_OFFSITE_SMART_GROUP_NAME = "No_Kronos"
+JAMF_PROFILE_POLL_TIMEOUT_MS = "180000"
+JAMF_PROFILE_POLL_INTERVAL_MS = "5000"

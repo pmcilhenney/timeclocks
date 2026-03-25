@@ -94,31 +94,36 @@ function setStatus(tone, title, copy) {
 }
 
 function extractSerialNumber(rawUrl) {
-  const url = new URL(rawUrl);
-  const queryCandidates = [
-    "sn",
-    "serial",
-    "serialnumber",
-    "serialNumber",
-    "deviceSerialNumber",
-  ];
+  try {
+    const url = new URL(rawUrl);
+    const queryCandidates = [
+      "sn",
+      "serial",
+      "serialnumber",
+      "serialNumber",
+      "deviceSerialNumber",
+    ];
 
-  for (const key of queryCandidates) {
-    const value = url.searchParams.get(key);
-    if (isLikelySerial(value)) {
-      return normalizeSerial(value);
+    for (const key of queryCandidates) {
+      const value = url.searchParams.get(key);
+      if (isLikelySerial(value)) {
+        return normalizeSerial(value);
+      }
     }
-  }
 
-  const pathCandidates = url.pathname
-    .split("/")
-    .map((segment) => decodeURIComponent(segment))
-    .filter(Boolean);
+    const pathCandidates = url.pathname
+      .split("/")
+      .map((segment) => safeDecodeURIComponent(segment))
+      .filter(Boolean);
 
-  for (const segment of pathCandidates.reverse()) {
-    if (isLikelySerial(segment)) {
-      return normalizeSerial(segment);
+    for (const segment of pathCandidates.reverse()) {
+      if (isLikelySerial(segment)) {
+        return normalizeSerial(segment);
+      }
     }
+  } catch {
+    const fallback = String(rawUrl || "").match(/[A-Z0-9]{8,20}/i);
+    return fallback ? normalizeSerial(fallback[0]) : "";
   }
 
   return "";
@@ -138,4 +143,12 @@ function normalizeSerial(value) {
 
 function pause(ms) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+function safeDecodeURIComponent(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
 }

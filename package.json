@@ -4,6 +4,11 @@
   "private": true,
   "description": "GCEMS Academy timeclock selector landing page with Jamf Pro integration",
   "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
     "start": "node server.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.10.0"
   }
 }

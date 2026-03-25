@@ -1,0 +1,575 @@
+const TIMECLOCK_URL = "https://kiosk-secure4.aladtec.com/gcems/kiosk";
+const DEFAULT_POLL_TIMEOUT_MS = 180000;
+const DEFAULT_POLL_INTERVAL_MS = 5000;
+
+export default {
+  async fetch(request, env) {
+    try {
+      const url = new URL(request.url);
+
+      if (request.method === "GET" && url.pathname === "/api/config") {
+        return jsonResponse({
+          timeclockUrl: env.TIMECLOCK_URL || TIMECLOCK_URL,
+          locations: {
+            clayton: "EMS Academy: Clayton",
+            offsite: "Offsite",
+          },
+        });
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/process-location") {
+        const body = await request.json().catch(() => {
+          throw httpError(400, "Invalid JSON request body.");
+        });
+        const payload = await processLocationSelection(body, env);
+        return jsonResponse(payload);
+      }
+
+      return env.ASSETS.fetch(request);
+    } catch (error) {
+      const status = error.statusCode || 500;
+      if (status >= 500) {
+        console.error(error);
+      }
+      return jsonResponse(
+        { error: error.publicMessage || error.message || "Unexpected error." },
+        status,
+      );
+    }
+  },
+};
+
+async function processLocationSelection(body, env) {
+  const jamfBaseUrl = requireEnv(env, "JAMF_BASE_URL").replace(/\/+$/, "");
+  const jamfClientId =
+    env.JAMF_CLIENT_ID || "ca51239e-a181-437d-b0ca-1f402eb939c7";
+  const jamfClientSecret = requireEnv(env, "JAMF_CLIENT_SECRET");
+  const jamfExtensionAttributeId = Number(env.JAMF_EXTENSION_ATTRIBUTE_ID || 20);
+  const pollTimeoutMs = Number(
+    env.JAMF_PROFILE_POLL_TIMEOUT_MS || DEFAULT_POLL_TIMEOUT_MS,
+  );
+  const pollIntervalMs = Number(
+    env.JAMF_PROFILE_POLL_INTERVAL_MS || DEFAULT_POLL_INTERVAL_MS,
+  );
+  const claytonSmartGroup =
+    env.JAMF_CLAYTON_SMART_GROUP_NAME || "Academy iPads";
+  const offsiteSmartGroup = env.JAMF_OFFSITE_SMART_GROUP_NAME || "No_Kronos";
+
+  const locationKey = String(body?.location || "").toLowerCase();
+  const serialNumber = normalizeSerial(body?.serialNumber);
+  const locationConfig = {
+    clayton: {
+      label: "EMS Academy: Clayton",
+      extensionAttributeValue: "False",
+      requiredGroups: [claytonSmartGroup],
+      excludedGroups: [offsiteSmartGroup],
+      requiredProfileNames: parseCsv(env.JAMF_REQUIRED_PROFILE_NAMES_CLAYTON),
+      requiredProfileIdentifiers: parseCsv(
+        env.JAMF_REQUIRED_PROFILE_IDENTIFIERS_CLAYTON,
+      ),
+    },
+    offsite: {
+      label: "Offsite",
+      extensionAttributeValue: "True",
+      requiredGroups: [offsiteSmartGroup],
+      excludedGroups: [claytonSmartGroup],
+      requiredProfileNames: parseCsv(env.JAMF_REQUIRED_PROFILE_NAMES_OFFSITE),
+      requiredProfileIdentifiers: parseCsv(
+        env.JAMF_REQUIRED_PROFILE_IDENTIFIERS_OFFSITE,
+      ),
+    },
+  }[locationKey];
+
+  if (!locationConfig) {
+    throw httpError(400, "Select a valid location.");
+  }
+
+  if (!serialNumber) {
+    throw httpError(
+      400,
+      "A device serial number was not found in the launch URL.",
+    );
+  }
+
+  const accessToken = await fetchAccessToken(
+    jamfBaseUrl,
+    jamfClientId,
+    jamfClientSecret,
+  );
+  const device = await fetchMobileDevice(accessToken, jamfBaseUrl, serialNumber);
+  const currentValue = getExtensionAttributeValue(
+    device.raw,
+    jamfExtensionAttributeId,
+  );
+
+  const updated =
+    currentValue !== locationConfig.extensionAttributeValue
+      ? await updateExtensionAttribute(
+          accessToken,
+          jamfBaseUrl,
+          device.id,
+          jamfExtensionAttributeId,
+          locationConfig.extensionAttributeValue,
+        )
+      : false;
+
+  await Promise.allSettled([
+    sendBlankPush(accessToken, jamfBaseUrl, device.id),
+    sendInventoryUpdate(accessToken, jamfBaseUrl, device.id),
+  ]);
+
+  const readiness = await waitForDesiredState({
+    accessToken,
+    jamfBaseUrl,
+    deviceId: device.id,
+    locationConfig,
+    pollIntervalMs,
+    pollTimeoutMs,
+  });
+
+  return {
+    ok: true,
+    deviceId: device.id,
+    serialNumber,
+    location: locationConfig.label,
+    extensionAttribute: {
+      id: jamfExtensionAttributeId,
+      value: locationConfig.extensionAttributeValue,
+      changed: updated,
+    },
+    readiness,
+    redirectUrl: env.TIMECLOCK_URL || TIMECLOCK_URL,
+  };
+}
+
+async function fetchAccessToken(jamfBaseUrl, clientId, clientSecret) {
+  const params = new URLSearchParams({
+    grant_type: "client_credentials",
+    client_id: clientId,
+    client_secret: clientSecret,
+  });
+
+  const response = await fetch(`${jamfBaseUrl}/api/oauth/token`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Accept: "application/json",
+    },
+    body: params.toString(),
+  });
+
+  const payload = await readResponseJson(response);
+  if (!response.ok || !payload.access_token) {
+    throw httpError(
+      502,
+      "Jamf token request failed.",
+      payload.error_description || payload.error || JSON.stringify(payload),
+    );
+  }
+
+  return payload.access_token;
+}
+
+async function fetchMobileDevice(accessToken, jamfBaseUrl, serialNumber) {
+  const response = await fetch(
+    `${jamfBaseUrl}/JSSResource/mobiledevices/serialnumber/${encodeURIComponent(
+      serialNumber,
+    )}`,
+    {
+      headers: jamfHeaders(accessToken),
+    },
+  );
+
+  const payload = await readResponseJson(response);
+  if (!response.ok) {
+    throw httpError(
+      response.status === 404 ? 404 : 502,
+      `Unable to find a Jamf mobile device for serial number ${serialNumber}.`,
+      JSON.stringify(payload),
+    );
+  }
+
+  const mobileDevice = payload.mobile_device || payload;
+  const deviceId = Number(mobileDevice.id);
+  if (!deviceId) {
+    throw httpError(502, "Jamf returned a mobile device without an ID.");
+  }
+
+  return {
+    id: deviceId,
+    raw: mobileDevice,
+  };
+}
+
+async function fetchMobileDeviceById(accessToken, jamfBaseUrl, deviceId) {
+  const response = await fetch(
+    `${jamfBaseUrl}/JSSResource/mobiledevices/id/${encodeURIComponent(deviceId)}`,
+    {
+      headers: jamfHeaders(accessToken),
+    },
+  );
+
+  const payload = await readResponseJson(response);
+  if (!response.ok) {
+    throw httpError(
+      502,
+      "Unable to refresh Jamf mobile device state.",
+      JSON.stringify(payload),
+    );
+  }
+
+  const mobileDevice = payload.mobile_device || payload;
+  return {
+    id: Number(mobileDevice.id) || deviceId,
+    raw: mobileDevice,
+  };
+}
+
+function getExtensionAttributeValue(device, attributeId) {
+  const attributes = device.extension_attributes || [];
+  const match = attributes.find(
+    (attribute) => Number(attribute.id) === Number(attributeId),
+  );
+  return match ? String(match.value ?? "") : "";
+}
+
+async function updateExtensionAttribute(
+  accessToken,
+  jamfBaseUrl,
+  deviceId,
+  attributeId,
+  value,
+) {
+  const xmlBody = [
+    "<mobile_device>",
+    "  <extension_attributes>",
+    "    <extension_attribute>",
+    `      <id>${escapeXml(attributeId)}</id>`,
+    `      <value>${escapeXml(value)}</value>`,
+    "    </extension_attribute>",
+    "  </extension_attributes>",
+    "</mobile_device>",
+  ].join("\n");
+
+  const response = await fetch(
+    `${jamfBaseUrl}/JSSResource/mobiledevices/id/${encodeURIComponent(deviceId)}`,
+    {
+      method: "PUT",
+      headers: {
+        ...jamfHeaders(accessToken),
+        "Content-Type": "application/xml",
+      },
+      body: xmlBody,
+    },
+  );
+
+  const payload = await response.text();
+  if (!response.ok) {
+    throw httpError(502, "Jamf extension attribute update failed.", payload);
+  }
+
+  return true;
+}
+
+async function sendBlankPush(accessToken, jamfBaseUrl, deviceId) {
+  const response = await fetch(
+    `${jamfBaseUrl}/JSSResource/mobiledevicecommands/command/BlankPush/id/${encodeURIComponent(
+      deviceId,
+    )}`,
+    {
+      method: "POST",
+      headers: jamfHeaders(accessToken),
+    },
+  );
+
+  if (!response.ok) {
+    const payload = await response.text();
+    throw httpError(502, "Unable to send blank push to the iPad.", payload);
+  }
+}
+
+async function sendInventoryUpdate(accessToken, jamfBaseUrl, deviceId) {
+  const response = await fetch(
+    `${jamfBaseUrl}/JSSResource/mobiledevicecommands/command/UpdateInventory/id/${encodeURIComponent(
+      deviceId,
+    )}`,
+    {
+      method: "POST",
+      headers: jamfHeaders(accessToken),
+    },
+  );
+
+  if (!response.ok) {
+    const payload = await response.text();
+    throw httpError(502, "Unable to request Jamf inventory refresh.", payload);
+  }
+}
+
+async function waitForDesiredState({
+  accessToken,
+  jamfBaseUrl,
+  deviceId,
+  locationConfig,
+  pollIntervalMs,
+  pollTimeoutMs,
+}) {
+  const requiredNames = locationConfig.requiredProfileNames || [];
+  const requiredIdentifiers = locationConfig.requiredProfileIdentifiers || [];
+  const requiredGroups = locationConfig.requiredGroups || [];
+  const excludedGroups = locationConfig.excludedGroups || [];
+
+  const deadline = Date.now() + pollTimeoutMs;
+  let lastSeenProfiles = [];
+  let lastGroupStates = [];
+
+  while (Date.now() < deadline) {
+    const device = await fetchMobileDeviceById(accessToken, jamfBaseUrl, deviceId);
+    const installedProfiles = extractInstalledProfiles(device.raw);
+    lastSeenProfiles = installedProfiles;
+
+    const profileMatch = matchProfiles(
+      installedProfiles,
+      requiredNames,
+      requiredIdentifiers,
+    );
+
+    const groupStates = await Promise.all(
+      [...requiredGroups, ...excludedGroups].map((groupName) =>
+        fetchGroupMembership(accessToken, jamfBaseUrl, groupName, deviceId),
+      ),
+    );
+    lastGroupStates = groupStates;
+
+    const groupMatch = evaluateGroupStates(groupStates, requiredGroups);
+    if (groupMatch.ready && profileMatch.ready) {
+      return {
+        checked: true,
+        ready: true,
+        groupState: groupMatch,
+        profileState: profileMatch,
+        matchedProfiles: profileMatch.matchedProfiles,
+      };
+    }
+
+    await delay(pollIntervalMs);
+  }
+
+  throw httpError(
+    504,
+    "Jamf did not reach the expected smart-group or profile state before timeout.",
+    JSON.stringify({
+      groups: lastGroupStates,
+      profiles: lastSeenProfiles.slice(0, 10),
+    }),
+  );
+}
+
+async function fetchGroupMembership(accessToken, jamfBaseUrl, groupName, deviceId) {
+  const response = await fetch(
+    `${jamfBaseUrl}/JSSResource/mobiledevicegroups/name/${encodeURIComponent(groupName)}`,
+    {
+      headers: jamfHeaders(accessToken),
+    },
+  );
+
+  const payload = await readResponseJson(response);
+  if (!response.ok) {
+    throw httpError(
+      502,
+      `Unable to read Jamf mobile device group "${groupName}".`,
+      JSON.stringify(payload),
+    );
+  }
+
+  const group = payload.mobile_device_group || payload.mobiledevicegroup || payload;
+  const members = Array.isArray(group.mobile_devices)
+    ? group.mobile_devices
+    : Array.isArray(group.mobile_device_group?.mobile_devices)
+      ? group.mobile_device_group.mobile_devices
+      : [];
+
+  return {
+    name: groupName,
+    isMember: members.some((member) => Number(member.id) === Number(deviceId)),
+  };
+}
+
+function extractInstalledProfiles(device) {
+  const pools = [
+    device.configuration_profiles,
+    device.mobile_device_configuration_profiles,
+    device.installed_profiles,
+    device.profiles,
+    device.general?.configuration_profiles,
+  ].filter(Array.isArray);
+
+  const profiles = [];
+  for (const pool of pools) {
+    for (const profile of pool) {
+      profiles.push({
+        id: stringOrEmpty(profile.id),
+        name: stringOrEmpty(
+          profile.display_name || profile.name || profile.profile_name,
+        ),
+        identifier: stringOrEmpty(
+          profile.identifier || profile.profile_identifier || profile.uuid,
+        ),
+      });
+    }
+  }
+
+  return dedupeProfiles(profiles.filter((profile) => profile.name || profile.identifier));
+}
+
+function matchProfiles(installedProfiles, requiredNames, requiredIdentifiers) {
+  if (requiredNames.length === 0 && requiredIdentifiers.length === 0) {
+    return {
+      checked: false,
+      ready: true,
+      reason: "No required profile names or identifiers were configured.",
+      matchedProfiles: [],
+    };
+  }
+
+  const nameMatches = requiredNames.map((requiredName) =>
+    installedProfiles.find(
+      (profile) => normalizeCompare(profile.name) === normalizeCompare(requiredName),
+    ),
+  );
+  const identifierMatches = requiredIdentifiers.map((requiredIdentifier) =>
+    installedProfiles.find(
+      (profile) =>
+        normalizeCompare(profile.identifier) ===
+        normalizeCompare(requiredIdentifier),
+    ),
+  );
+
+  return {
+    checked: true,
+    ready: [...nameMatches, ...identifierMatches].every(Boolean),
+    matchedProfiles: [...nameMatches, ...identifierMatches]
+      .filter(Boolean)
+      .map((profile) => ({
+        id: profile.id,
+        name: profile.name,
+        identifier: profile.identifier,
+      })),
+  };
+}
+
+function evaluateGroupStates(groupStates, requiredGroups) {
+  const requiredGroupSet = new Set(requiredGroups.map(normalizeCompare));
+  const matched = [];
+  let ready = true;
+
+  for (const state of groupStates) {
+    const shouldBeMember = requiredGroupSet.has(normalizeCompare(state.name));
+    const isCorrect = shouldBeMember ? state.isMember : !state.isMember;
+    if (shouldBeMember && state.isMember) {
+      matched.push(state.name);
+    }
+    if (!isCorrect) {
+      ready = false;
+    }
+  }
+
+  return {
+    ready,
+    matchedGroups: matched,
+    states: groupStates,
+  };
+}
+
+function jamfHeaders(accessToken) {
+  return {
+    Accept: "application/json",
+    Authorization: `Bearer ${accessToken}`,
+  };
+}
+
+function parseCsv(value) {
+  return String(value || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function normalizeSerial(value) {
+  return String(value || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+}
+
+function normalizeCompare(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function stringOrEmpty(value) {
+  return value == null ? "" : String(value).trim();
+}
+
+function dedupeProfiles(profiles) {
+  const seen = new Set();
+  return profiles.filter((profile) => {
+    const key = `${normalizeCompare(profile.name)}::${normalizeCompare(
+      profile.identifier,
+    )}`;
+    if (seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
+}
+
+function requireEnv(env, name) {
+  const value = env[name];
+  if (!value) {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+  return value;
+}
+
+function escapeXml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function httpError(statusCode, publicMessage, internalMessage) {
+  const error = new Error(internalMessage || publicMessage);
+  error.statusCode = statusCode;
+  error.publicMessage = publicMessage;
+  return error;
+}
+
+async function readResponseJson(response) {
+  const text = await response.text();
+  if (!text) {
+    return {};
+  }
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { raw: text };
+  }
+}
+
+function jsonResponse(payload, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}

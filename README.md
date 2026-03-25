@@ -1,10 +1,35 @@
 # GCEMS Academy Timeclock Selector
 
-This project provides a Jamf-backed landing page for managed iPads. Users choose whether they are at `EMS Academy: Clayton` or `Offsite`, the app updates Jamf mobile device extension attribute `#20`, waits for the expected Jamf smart-group state and optional configuration profile state, and then redirects to the GCEMS timeclock kiosk.
+This project provides a Cloudflare Worker plus static-assets landing page for managed iPads. Users choose whether they are at `EMS Academy: Clayton` or `Offsite`, the Worker updates Jamf mobile device extension attribute `#20`, waits for the expected Jamf smart-group state and optional configuration profile state, and then redirects to the GCEMS timeclock kiosk.
+
+## Cloudflare deployment
+
+This should not be deployed as an assets-only project. The Jamf secret must stay server-side, so deploy it as a Worker with static assets using [wrangler.toml](/Users/patrickmcilhenney/Documents/Timeclock_Selector/wrangler.toml#L1).
+
+Install dependencies and log into Cloudflare if needed:
+
+```bash
+npm install
+npx wrangler login
+```
+
+Set the Jamf secret as a Worker secret:
+
+```bash
+npx wrangler secret put JAMF_CLIENT_SECRET
+```
+
+Then deploy:
+
+```bash
+npm run deploy
+```
+
+You can also set `JAMF_BASE_URL` as either a Worker secret or a normal variable in Cloudflare. The published logo now lives in [public/logo.png](/Users/patrickmcilhenney/Documents/Timeclock_Selector/public/logo.png).
 
 ## Environment variables
 
-Copy [`.env.example`](/Users/patrickmcilhenney/Documents/Timeclock_Selector/.env.example) into your deployment environment and set:
+Copy [`.env.example`](/Users/patrickmcilhenney/Documents/Timeclock_Selector/.env.example) into local development if you want to keep using the Node server, or mirror the same values into Cloudflare Worker vars/secrets:
 
 - `JAMF_CLIENT_SECRET`: the Jamf API client secret for client ID `ca51239e-a181-437d-b0ca-1f402eb939c7`
 - `JAMF_BASE_URL`: your Jamf Pro URL, for example `https://your-instance.jamfcloud.com`
