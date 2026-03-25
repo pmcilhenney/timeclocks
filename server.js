@@ -39,6 +39,7 @@ const LOCATION_CONFIG = {
   clayton: {
     label: "EMS Academy: Clayton",
     extensionAttributeValue: "False",
+    destinationGroupName: CLAYTON_SMART_GROUP_NAME,
     requiredGroups: ENABLE_GROUP_CHECK ? [CLAYTON_SMART_GROUP_NAME] : [],
     excludedGroups: ENABLE_GROUP_CHECK ? [OFFSITE_SMART_GROUP_NAME] : [],
     requiredProfileNames: parseCsv(process.env.JAMF_REQUIRED_PROFILE_NAMES_CLAYTON),
@@ -49,6 +50,7 @@ const LOCATION_CONFIG = {
   offsite: {
     label: "Offsite",
     extensionAttributeValue: "True",
+    destinationGroupName: OFFSITE_SMART_GROUP_NAME,
     requiredGroups: ENABLE_GROUP_CHECK ? [OFFSITE_SMART_GROUP_NAME] : [],
     excludedGroups: ENABLE_GROUP_CHECK ? [CLAYTON_SMART_GROUP_NAME] : [],
     requiredProfileNames: parseCsv(process.env.JAMF_REQUIRED_PROFILE_NAMES_OFFSITE),
@@ -123,6 +125,29 @@ async function processLocationSelection(body) {
 
   const accessToken = await fetchAccessToken();
   const device = await fetchMobileDevice(accessToken, serialNumber);
+  const destinationGroupState = await tryFetchGroupMembership(
+    accessToken,
+    location.destinationGroupName,
+    device.id,
+  );
+
+  if (destinationGroupState?.isMember) {
+    return {
+      ok: true,
+      fastPath: true,
+      deviceId: device.id,
+      serialNumber,
+      location: location.label,
+      redirectUrl: TIMECLOCK_URL,
+      redirectDelayMs: 150,
+      readiness: {
+        checked: true,
+        ready: true,
+        reason: `Device is already in ${location.destinationGroupName}.`,
+      },
+    };
+  }
+
   const desiredExtensionAttributeValue = location.extensionAttributeValue;
   const currentValue = getExtensionAttributeValue(
     device,
@@ -533,6 +558,19 @@ async function fetchGroupMembership(accessToken, groupName, deviceId) {
     name: groupName,
     isMember: containsDevice,
   };
+}
+
+async function tryFetchGroupMembership(accessToken, groupName, deviceId) {
+  if (!groupName) {
+    return null;
+  }
+
+  try {
+    return await fetchGroupMembership(accessToken, groupName, deviceId);
+  } catch (error) {
+    console.warn(`Skipping fast-path smart-group check for ${groupName}: ${error.message}`);
+    return null;
+  }
 }
 
 function evaluateGroupStates(groupStates, requiredGroups) {

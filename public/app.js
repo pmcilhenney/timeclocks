@@ -29,6 +29,7 @@ buttons.forEach((button) => {
   button.addEventListener("click", async () => {
     const location = button.dataset.location;
     const serialNumber = extractSerialNumber(window.location.href);
+    let overlayTimer = 0;
 
     if (!serialNumber) {
       setStatus(
@@ -39,16 +40,18 @@ buttons.forEach((button) => {
       return;
     }
 
-    setBusy(true);
     setStatus("default", STATUS_STEPS.locating.title, STATUS_STEPS.locating.copy);
     let profileStatusTimer = 0;
+    setButtonsDisabled(true);
 
     try {
-      await pause(450);
-      setStatus("default", STATUS_STEPS.attribute.title, STATUS_STEPS.attribute.copy);
-      profileStatusTimer = window.setTimeout(() => {
-        setStatus("default", STATUS_STEPS.profiles.title, STATUS_STEPS.profiles.copy);
-      }, 2200);
+      overlayTimer = window.setTimeout(() => {
+        setBusy(true);
+        setStatus("default", STATUS_STEPS.attribute.title, STATUS_STEPS.attribute.copy);
+        profileStatusTimer = window.setTimeout(() => {
+          setStatus("default", STATUS_STEPS.profiles.title, STATUS_STEPS.profiles.copy);
+        }, 2200);
+      }, 650);
 
       const response = await fetch("/api/process-location", {
         method: "POST",
@@ -59,19 +62,25 @@ buttons.forEach((button) => {
       });
 
       const payload = await response.json();
+      window.clearTimeout(overlayTimer);
       window.clearTimeout(profileStatusTimer);
 
       if (!response.ok) {
         throw new Error(payload.error || "Unable to process device selection.");
       }
 
+      if (!document.body.classList.contains("processing")) {
+        setBusy(false);
+      }
       setStatus("success", STATUS_STEPS.redirect.title, STATUS_STEPS.redirect.copy);
       window.setTimeout(() => {
         window.location.assign(payload.redirectUrl);
       }, payload.redirectDelayMs || 900);
     } catch (error) {
+      window.clearTimeout(overlayTimer);
       window.clearTimeout(profileStatusTimer);
       setBusy(false);
+      setButtonsDisabled(false);
       setStatus(
         "error",
         "Unable to finish setup",
@@ -83,12 +92,16 @@ buttons.forEach((button) => {
 
 function setBusy(isBusy) {
   document.body.classList.toggle("processing", isBusy);
-  buttons.forEach((button) => {
-    button.disabled = isBusy;
-    button.setAttribute("aria-disabled", String(isBusy));
-  });
+  setButtonsDisabled(isBusy);
   processingOverlay.hidden = !isBusy;
   processingOverlay.setAttribute("aria-hidden", String(!isBusy));
+}
+
+function setButtonsDisabled(isDisabled) {
+  buttons.forEach((button) => {
+    button.disabled = isDisabled;
+    button.setAttribute("aria-disabled", String(isDisabled));
+  });
 }
 
 function setStatus(tone, title, copy) {

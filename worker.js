@@ -66,6 +66,7 @@ async function processLocationSelection(body, env) {
     clayton: {
       label: "EMS Academy: Clayton",
       extensionAttributeValue: "False",
+      destinationGroupName: claytonSmartGroup,
       requiredGroups: enableGroupCheck ? [claytonSmartGroup] : [],
       excludedGroups: enableGroupCheck ? [offsiteSmartGroup] : [],
       requiredProfileNames: parseCsv(env.JAMF_REQUIRED_PROFILE_NAMES_CLAYTON),
@@ -76,6 +77,7 @@ async function processLocationSelection(body, env) {
     offsite: {
       label: "Offsite",
       extensionAttributeValue: "True",
+      destinationGroupName: offsiteSmartGroup,
       requiredGroups: enableGroupCheck ? [offsiteSmartGroup] : [],
       excludedGroups: enableGroupCheck ? [claytonSmartGroup] : [],
       requiredProfileNames: parseCsv(env.JAMF_REQUIRED_PROFILE_NAMES_OFFSITE),
@@ -101,6 +103,30 @@ async function processLocationSelection(body, env) {
     authConfig,
   );
   const device = await fetchMobileDevice(accessToken, jamfBaseUrl, serialNumber);
+  const destinationGroupState = await tryFetchGroupMembership(
+    accessToken,
+    jamfBaseUrl,
+    locationConfig.destinationGroupName,
+    device.id,
+  );
+
+  if (destinationGroupState?.isMember) {
+    return {
+      ok: true,
+      fastPath: true,
+      deviceId: device.id,
+      serialNumber,
+      location: locationConfig.label,
+      redirectUrl: env.TIMECLOCK_URL || TIMECLOCK_URL,
+      redirectDelayMs: 150,
+      readiness: {
+        checked: true,
+        ready: true,
+        reason: `Device is already in ${locationConfig.destinationGroupName}.`,
+      },
+    };
+  }
+
   const desiredExtensionAttributeValue = locationConfig.extensionAttributeValue;
   const currentValue = getExtensionAttributeValue(
     device.raw,
@@ -476,6 +502,19 @@ async function fetchGroupMembership(accessToken, jamfBaseUrl, groupName, deviceI
     name: groupName,
     isMember: members.some((member) => Number(member.id) === Number(deviceId)),
   };
+}
+
+async function tryFetchGroupMembership(accessToken, jamfBaseUrl, groupName, deviceId) {
+  if (!groupName) {
+    return null;
+  }
+
+  try {
+    return await fetchGroupMembership(accessToken, jamfBaseUrl, groupName, deviceId);
+  } catch (error) {
+    console.warn(`Skipping fast-path smart-group check for ${groupName}: ${error.message}`);
+    return null;
+  }
 }
 
 function extractInstalledProfiles(device) {
