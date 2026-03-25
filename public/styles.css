@@ -238,6 +238,10 @@ h1 {
   backdrop-filter: blur(18px);
 }
 
+.processing-overlay[hidden] {
+  display: none !important;
+}
+
 .processing-card {
   width: min(100%, 440px);
   display: grid;
