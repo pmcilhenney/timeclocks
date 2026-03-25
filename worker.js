@@ -627,7 +627,7 @@ function dedupeProfiles(profiles) {
 function getAuthConfig(env) {
   return {
     mode: "client",
-    clientId: env.JAMF_CLIENT_ID || "ca51239e-a181-437d-b0ca-1f402eb939c7",
+    clientId: env.JAMF_CLIENT_ID || "3bfc2526-7457-4e76-8cd2-a315bfa00ee0",
     clientSecret: requireEnv(env, "JAMF_CLIENT_SECRET"),
   };
 }

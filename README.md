@@ -31,7 +31,7 @@ You can also set `JAMF_BASE_URL` as either a Worker secret or a normal variable 
 
 Copy [`.env.example`](/Users/patrickmcilhenney/Documents/Timeclock_Selector/.env.example) into local development if you want to keep using the Node server, or mirror the same values into Cloudflare Worker vars/secrets:
 
-- `JAMF_CLIENT_SECRET`: the Jamf API client secret for client ID `ca51239e-a181-437d-b0ca-1f402eb939c7`
+- `JAMF_CLIENT_SECRET`: the Jamf API client secret for client ID `3bfc2526-7457-4e76-8cd2-a315bfa00ee0`
 - `JAMF_EXTENSION_ATTRIBUTE_NAME`: defaults to `No KRONOS`
 - `JAMF_BASE_URL`: your Jamf Pro URL, for example `https://your-instance.jamfcloud.com`
 - `JAMF_ENABLE_GROUP_CHECK`: defaults to `false`; set to `true` only if you want the Worker to wait on Jamf smart-group membership
