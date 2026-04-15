@@ -1,5 +1,9 @@
 const SCHEDULE = [
   {
+    date: "2026-04-01T00:00:00Z",
+    image: "https://www.gc-ems.com/files/gallery/4/April.png",
+  },
+  {
     date: "2026-04-22T00:00:00Z",
     image: "https://www.gc-ems.com/files/gallery/4/May.png",
   },
