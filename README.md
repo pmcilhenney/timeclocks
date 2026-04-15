@@ -1,10 +1,10 @@
-# GCEMS Academy Timeclock Selector
+# Monthly Image Redirect Worker
 
-This project provides a Cloudflare Worker plus static-assets landing page for managed iPads. Users choose whether they are at `EMS Academy: Clayton` or `Offsite`, the Worker updates Jamf mobile device extension attribute `#20`, waits for the expected Jamf smart-group state and optional configuration profile state, and then redirects to the GCEMS timeclock kiosk.
+This project now serves a single Cloudflare Worker endpoint at `/monthly-image`. It checks the current date against a fixed schedule and returns a `302` redirect to the currently active monthly image.
 
 ## Cloudflare deployment
 
-This should not be deployed as an assets-only project. The Jamf secret must stay server-side, so deploy it as a Worker with static assets using [wrangler.toml](/Users/patrickmcilhenney/Documents/Timeclock_Selector/wrangler.toml#L1).
+Deploy it as a plain Cloudflare Worker using [wrangler.toml](/Users/patrickmcilhenney/Documents/Timeclock_Selector/wrangler.toml#L1).
 
 Install dependencies and log into Cloudflare if needed:
 
@@ -13,56 +13,37 @@ npm install
 npx wrangler login
 ```
 
-Set the Jamf secret as a Worker secret:
-
-```bash
-npx wrangler secret put JAMF_CLIENT_SECRET
-```
-
 Then deploy:
 
 ```bash
 npm run deploy
 ```
 
-You can also set `JAMF_BASE_URL` as either a Worker secret or a normal variable in Cloudflare. The published logo now lives in [public/logo.png](/Users/patrickmcilhenney/Documents/Timeclock_Selector/public/logo.png).
+## Endpoint
 
-## Environment variables
+- `GET /monthly-image`
 
-Copy [`.env.example`](/Users/patrickmcilhenney/Documents/Timeclock_Selector/.env.example) into local development if you want to keep using the Node server, or mirror the same values into Cloudflare Worker vars/secrets:
+Example:
 
-- `JAMF_CLIENT_SECRET`: the Jamf API client secret for client ID `3bfc2526-7457-4e76-8cd2-a315bfa00ee0`
-- `JAMF_EXTENSION_ATTRIBUTE_NAME`: defaults to `No KRONOS`
-- `JAMF_BASE_URL`: your Jamf Pro URL, for example `https://your-instance.jamfcloud.com`
-- `JAMF_ENABLE_GROUP_CHECK`: defaults to `false`; set to `true` only if you want the Worker to wait on Jamf smart-group membership
-- `JAMF_CLAYTON_SMART_GROUP_NAME`: defaults to `Academy iPads`
-- `JAMF_OFFSITE_SMART_GROUP_NAME`: defaults to `No_Kronos`
+```text
+https://your-worker-domain.example/monthly-image
+```
 
-Optional overrides:
+The worker responds with a `302` redirect to one of these images based on the current UTC date:
 
-- `JAMF_REQUIRED_PROFILE_NAMES_CLAYTON` / `JAMF_REQUIRED_PROFILE_NAMES_OFFSITE`: comma-separated configuration profile names to verify after the smart-group change if you want an extra installed-profile check
-- `JAMF_REQUIRED_PROFILE_IDENTIFIERS_CLAYTON` / `JAMF_REQUIRED_PROFILE_IDENTIFIERS_OFFSITE`: comma-separated payload/profile identifiers if you prefer matching by identifier instead of display name
-- `TIMECLOCK_URL`: defaults to `https://kiosk-secure4.aladtec.com/gcems/kiosk`
-- `JAMF_EXTENSION_ATTRIBUTE_ID`: defaults to `20`
-- `JAMF_PROFILE_POLL_TIMEOUT_MS`: defaults to `180000`
-- `JAMF_PROFILE_POLL_INTERVAL_MS`: defaults to `5000`
-- `JAMF_POST_UPDATE_DELAY_MS`: defaults to `15000`; adds a built-in wait after the Jamf update and push so certificates and profiles have time to land before redirect
-
-## How the web clip should launch
-
-The app expects the iPad serial number to be present in the launch URL. Supported query-string examples:
-
-- `https://your-host.example/?sn=C39ABCDE123`
-- `https://your-host.example/?serialNumber=C39ABCDE123`
-
-The client also tries to detect a serial number from the last path segment if Jamf injects it there instead.
+- `2026-04-22` → `May.png`
+- `2026-05-20` → `June.png`
+- `2026-06-24` → `July.png`
+- `2026-07-22` → `August.png`
+- `2026-08-19` → `September.png`
+- `2026-09-23` → `October.png`
+- `2026-10-21` → `November.png`
+- `2026-11-11` → `December.png`
 
 ## Run locally
 
 ```bash
-JAMF_BASE_URL=https://your-instance.jamfcloud.com \
-JAMF_CLIENT_SECRET=your-secret \
-node server.js
+npx wrangler dev
 ```
 
-Then open [http://localhost:3000](http://localhost:3000).
+Then open `http://localhost:8787/monthly-image`.
