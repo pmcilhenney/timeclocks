@@ -1,3 +1,5 @@
+import { renderDirectoryPage } from "./directory-page.js";
+
 const SCHEDULE = [
   {
     date: "2026-04-01T00:00:00Z",
@@ -41,13 +43,22 @@ export default {
   async fetch(request) {
     const url = new URL(request.url);
 
+    if (request.method === "GET" && url.pathname === "/directory") {
+      return new Response(renderDirectoryPage(), {
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
     if (request.method === "GET" && url.pathname === "/monthly-image") {
       const selectedImage = getScheduledImage(new Date());
       return Response.redirect(selectedImage, 302);
     }
 
     if (request.method === "GET" && url.pathname === "/") {
-      return new Response("Monthly image redirect worker", {
+      return new Response("Monthly image redirect worker. Interactive directory available at /directory.", {
         headers: {
           "Content-Type": "text/plain; charset=utf-8",
           "Cache-Control": "no-store",
