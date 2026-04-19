@@ -1,8 +1,8 @@
-import { renderDirectoryPage } from "./directory-page.js";
+import { renderDirectoryPage, escapeHtml } from "./directory-page.js";
 import { renderLandingPage } from "./landing-page.js";
 
 const CALENDAR_FEED_URL =
-  "https://secure4.aladtec.com/gcems/index.php?action=ical_sync&utc=1&uid=TfxPiEfZiXd3do9KK99y6srVltfp0NnTFiCHitAgxtlVkbwYdwv2ZHtzYJZ3kGGjkHzJi4MWmJvVW4PvJu8U8qamuPwhmCy4Llve305";
+  "https://calendar.google.com/calendar/ical/qc10aovggdqp5hb0dkabmijv64qavctc%40import.calendar.google.com/public/basic.ics";
 const CALENDAR_CACHE_TTL_MS = 15 * 60 * 1000;
 const CALENDAR_RETRY_BACKOFF_MS = 5 * 60 * 1000;
 
