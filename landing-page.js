@@ -24,7 +24,6 @@ export function renderLandingPage({
   ).size;
   const directoryUrl = `${origin}/directory`;
   const monthlyImageUrl = `${origin}/monthly-image`;
-  const directEventsUrl = `${origin}/events`;
   const eventCards = renderEventCards(events);
 
   return `<!DOCTYPE html>
@@ -72,26 +71,18 @@ export function renderLandingPage({
       box-shadow: var(--shadow);
       overflow: hidden;
     }
+    .hero-image {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: rgba(255,255,255,0.06);
+    }
     .hero-grid {
       display: grid;
-      grid-template-columns: 1.3fr 0.9fr;
+      grid-template-columns: 1.35fr 0.85fr;
       gap: 22px;
-      padding: 28px;
-      align-items: center;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 18px;
-    }
-    .brand img {
-      width: 78px;
-      height: 78px;
-      object-fit: contain;
-      border-radius: 18px;
-      background: rgba(255,255,255,0.1);
-      padding: 10px;
+      padding: 24px 28px 28px;
+      align-items: start;
     }
     .eyebrow {
       margin: 0 0 6px;
@@ -102,7 +93,7 @@ export function renderLandingPage({
       color: rgba(255,255,255,0.7);
     }
     h1 {
-      margin: 0;
+      margin: 0 0 10px;
       font-size: clamp(2.2rem, 4vw, 3.7rem);
       line-height: 0.96;
       letter-spacing: -0.05em;
@@ -144,7 +135,7 @@ export function renderLandingPage({
     }
     .snapshot-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: 1fr;
       gap: 12px;
     }
     .snapshot-card {
@@ -164,7 +155,7 @@ export function renderLandingPage({
     .snapshot-value {
       margin: 0;
       color: var(--navy);
-      font-size: 24px;
+      font-size: 28px;
       font-weight: bold;
     }
     .snapshot-note {
@@ -316,24 +307,29 @@ export function renderLandingPage({
     }
     .events-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
       padding: 20px;
     }
     .event-card {
       border: 1px solid var(--line);
       border-radius: 18px;
-      padding: 18px;
+      padding: 16px;
       background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
-      display: flex;
-      flex-direction: column;
-      min-height: 260px;
+      min-height: 0;
+    }
+    .event-card summary {
+      list-style: none;
+      cursor: pointer;
+    }
+    .event-card summary::-webkit-details-marker {
+      display: none;
     }
     .event-meta {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .event-tag {
       padding: 6px 10px;
@@ -350,7 +346,7 @@ export function renderLandingPage({
     .event-card h3 {
       margin: 0 0 10px;
       color: var(--navy);
-      font-size: 21px;
+      font-size: 20px;
       line-height: 1.2;
     }
     .event-line {
@@ -362,12 +358,32 @@ export function renderLandingPage({
     .event-line.subtle {
       color: var(--muted);
     }
+    .event-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .event-inline span {
+      display: inline-flex;
+      align-items: center;
+    }
+    .event-inline strong {
+      color: var(--ink);
+    }
+    .event-body {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #e7eef7;
+    }
     .event-actions {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
-      margin-top: auto;
-      padding-top: 16px;
+      margin-top: 14px;
     }
     .directory-frame {
       padding: 20px;
@@ -402,54 +418,44 @@ export function renderLandingPage({
       .directory-frame { padding: 16px; }
       .snapshot-grid { grid-template-columns: 1fr; }
       .directory-frame iframe { height: 900px; }
-      .brand img { width: 62px; height: 62px; }
     }
   </style>
 </head>
 <body>
   <div class="page">
     <section class="hero">
+      <img class="hero-image" src="https://www.gc-ems.com/images/main.png" alt="Gloucester County EMS header" />
       <div class="hero-grid">
         <div>
-          <div class="brand">
-            <img src="https://www.gc-ems.com/images/main.png" alt="Gloucester County EMS logo" />
-            <div>
-              <p class="eyebrow">Gloucester County EMS</p>
-              <h1>Operations Board</h1>
-            </div>
-          </div>
+          <p class="eyebrow">Gloucester County EMS</p>
+          <h1>Operations Board</h1>
           <p class="hero-copy">
-            Shift-critical links, the active training image, upcoming scheduled events, and the contact directory live here so crews can move quickly without hunting through separate systems.
+            Daily-use links, the current class image, upcoming scheduled items, and the contact directory are organized here so crews can move quickly without digging through multiple systems.
           </p>
           <div class="meta-row">
             <div class="meta-pill" id="liveClock">Loading Eastern time...</div>
             <div class="meta-pill">Stations and units: ${stationCount}</div>
             <div class="meta-pill">Admin contacts: ${adminCount}</div>
-            <div class="meta-pill">Unique posts: ${uniqueStations}</div>
+            <div class="meta-pill">Posts represented: ${uniqueStations}</div>
           </div>
         </div>
         <aside class="snapshot">
-          <h2>Today at a Glance</h2>
+          <h2>At a Glance</h2>
           <div class="snapshot-grid">
-            <div class="snapshot-card">
-              <p class="snapshot-label">Next Image Change</p>
-              <p class="snapshot-value" id="nextChangeLabel">${escapeHtml(nextImageLabel)}</p>
-              <p class="snapshot-note">The class graphic rotates on the schedule already tied to this domain.</p>
-            </div>
             <div class="snapshot-card">
               <p class="snapshot-label">Upcoming Events</p>
               <p class="snapshot-value">${events.length}</p>
-              <p class="snapshot-note">Live entries pulled from the Aladtec event calendar feed.</p>
+              <p class="snapshot-note">The schedule below highlights the next items on the calendar.</p>
             </div>
             <div class="snapshot-card">
-              <p class="snapshot-label">Directory Access</p>
-              <p class="snapshot-value">Live</p>
-              <p class="snapshot-note">Search, sort, map links, and tap-to-call contacts are available below.</p>
+              <p class="snapshot-label">Current Month</p>
+              <p class="snapshot-value">${escapeHtml(now.toLocaleString("en-US", { timeZone: "America/New_York", month: "long" }))}</p>
+              <p class="snapshot-note">The class image below updates as the schedule rolls forward.</p>
             </div>
             <div class="snapshot-card">
-              <p class="snapshot-label">Primary Action</p>
-              <p class="snapshot-value">Training</p>
-              <p class="snapshot-note">Registration and refresher access are one tap from the top section.</p>
+              <p class="snapshot-label">Directory</p>
+              <p class="snapshot-value">Ready</p>
+              <p class="snapshot-note">Search, map, and phone access are available below.</p>
             </div>
           </div>
         </aside>
@@ -503,7 +509,7 @@ export function renderLandingPage({
       <div class="section-card">
         <div class="section-head">
           <h2>Current Training Window</h2>
-          <p>The monthly image stays current automatically. The board below keeps the training visual, its timing context, and the actions crews actually need in the same view.</p>
+          <p>The class image stays current on its own. When registration is active, the action stays one tap away.</p>
         </div>
         <div class="feature-grid">
           <div class="feature-panel media">
@@ -513,7 +519,7 @@ export function renderLandingPage({
             <div class="feature-copy">
               <h3>Monthly Class View</h3>
               <p>
-                This image updates on the existing schedule tied to <code>/monthly-image</code>, so the page stays fresh without manual swaps each month.
+                The current class graphic updates with the existing monthly cycle, so the page stays current without hand-editing the visual every month.
               </p>
               <ul class="detail-list">
                 <li>Board build time: <span id="buildTime">${escapeHtml(
@@ -526,12 +532,12 @@ export function renderLandingPage({
                     minute: "2-digit",
                   }),
                 )}</span> Eastern</li>
-                <li>Next image change: <span id="nextChangeDetail">${escapeHtml(nextImageLabel)}</span></li>
-                <li>Registration stays one tap away no matter which image window is active.</li>
+                <li>The active image above is the current visual reference for the month.</li>
+                <li>Registration stays one tap away when crews need it.</li>
               </ul>
               <div class="card-actions">
                 <a class="button" href="${EXTERNAL_LINKS.monthlyTraining}" target="_blank" rel="noopener">Register for Monthly Class</a>
-                <a class="button secondary" href="${monthlyImageUrl}" target="_blank" rel="noopener">Open Image</a>
+                <a class="button secondary" href="${monthlyImageUrl}" target="_blank" rel="noopener">Open Current Image</a>
               </div>
             </div>
           </div>
@@ -543,14 +549,10 @@ export function renderLandingPage({
       <div class="section-card">
         <div class="section-head">
           <h2>Upcoming Events</h2>
-          <p>Live event cards pulled from the Aladtec calendar feed. Training sessions, special details, event crews, and notices are surfaced here in a format crews can actually use.</p>
+          <p>The next scheduled items are shown here with the essentials up front. Open a card when you want the full details.</p>
         </div>
         <div class="events-grid">
           ${eventCards}
-        </div>
-        <div class="footer-note">
-          Event feed source: Aladtec iCal sync. If an event includes a registration URL in its description, the card shows a direct registration button.
-          Full feed view: <a href="${directEventsUrl}" target="_blank" rel="noopener">${directEventsUrl}</a>
         </div>
       </div>
     </section>
@@ -596,10 +598,10 @@ export function renderLandingPage({
           </div>
           <div class="action-card">
             <p class="card-kicker">Calendar</p>
-            <h3>Event Feed View</h3>
-            <p>Open the Worker-rendered event list in its own page for a cleaner schedule-only view.</p>
+            <h3>Schedule View</h3>
+            <p>Open the upcoming events list in a separate page when you want a cleaner schedule-only view.</p>
             <div class="card-actions">
-              <a class="button" href="${directEventsUrl}" target="_blank" rel="noopener">Open Events</a>
+              <a class="button" href="${origin}/events" target="_blank" rel="noopener">Open Schedule</a>
             </div>
           </div>
           <div class="action-card">
@@ -616,10 +618,7 @@ export function renderLandingPage({
   </div>
 
   <script>
-    const nextImageChangeIso = ${JSON.stringify(nextImageChangeIso)};
     const liveClock = document.getElementById("liveClock");
-    const nextChangeLabel = document.getElementById("nextChangeLabel");
-    const nextChangeDetail = document.getElementById("nextChangeDetail");
 
     function formatEastern(date) {
       return new Intl.DateTimeFormat("en-US", {
@@ -637,16 +636,7 @@ export function renderLandingPage({
       liveClock.textContent = "Eastern time: " + formatEastern(new Date());
     }
 
-    function updateNextChange() {
-      if (!nextImageChangeIso) return;
-      const target = new Date(nextImageChangeIso);
-      const label = formatEastern(target);
-      nextChangeLabel.textContent = label;
-      nextChangeDetail.textContent = label;
-    }
-
     updateClock();
-    updateNextChange();
     window.setInterval(updateClock, 30000);
   </script>
 </body>
@@ -670,27 +660,34 @@ function renderEventCards(events) {
       const mapLink = event.location
         ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`
         : "";
-      const actionLink = event.registrationUrl || EXTERNAL_LINKS.monthlyTraining;
-      const actionLabel = event.registrationUrl ? "Open Registration" : "Open Training Portal";
+      const registrationAction = event.registrationUrl
+        ? `<a class="button" href="${event.registrationUrl}" target="_blank" rel="noopener">Open Registration</a>`
+        : "";
 
-      return `<article class="event-card">
-        <div class="event-meta">
-          <span class="event-tag">${escapeHtml(event.dateLabel)}</span>
-          ${statusTag}
-        </div>
-        <h3>${escapeHtml(event.title)}</h3>
-        <p class="event-line"><strong>${escapeHtml(event.timeLabel)}</strong></p>
-        <p class="event-line subtle">${escapeHtml(event.location || "Location not listed")}</p>
-        <p class="event-line subtle">${escapeHtml(event.descriptionPreview)}</p>
-        <div class="event-actions">
-          <a class="button" href="${actionLink}" target="_blank" rel="noopener">${actionLabel}</a>
+      return `<details class="event-card">
+        <summary>
+          <div class="event-meta">
+            <span class="event-tag">${escapeHtml(event.dateLabel)}</span>
+            ${statusTag}
+          </div>
+          <h3>${escapeHtml(event.title)}</h3>
+          <p class="event-inline">
+            <span><strong>${escapeHtml(event.timeLabel)}</strong></span>
+            <span>${escapeHtml(event.location || "Location not listed")}</span>
+          </p>
+        </summary>
+        <div class="event-body">
+          <p class="event-line subtle">${escapeHtml(event.descriptionPreview)}</p>
+          <div class="event-actions">
+          ${registrationAction}
           ${
             mapLink
               ? `<a class="button secondary" href="${mapLink}" target="_blank" rel="noopener">Open Map</a>`
               : ""
           }
+          </div>
         </div>
-      </article>`;
+      </details>`;
     })
     .join("");
 }
