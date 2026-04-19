@@ -56,47 +56,55 @@ export function renderDirectoryPage() {
   <title>GCEMS Directory</title>
   <style>
     :root {
-      --navy: #0f2d52;
-      --blue: #1d5ea8;
-      --pale: #eaf1fb;
-      --bg: #f4f7fb;
-      --card: #ffffff;
-      --text: #1f2a36;
-      --muted: #5a6878;
-      --line: #d5deea;
+      --navy: #14365a;
+      --navy-deep: #0d2540;
+      --blue: #1a5fb4;
+      --blue-dark: #12498d;
+      --paper: #ffffff;
+      --line: #dbe3ee;
+      --sky: #eef5ff;
+      --muted: #5e6977;
+      --ink: #1f2a36;
+      --shadow: 0 16px 34px rgba(13, 37, 64, 0.08);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: Arial, Helvetica, sans-serif;
-      background: linear-gradient(180deg, #f6f9fd 0%, #eef4fb 100%);
-      color: var(--text);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top right, rgba(26,95,180,0.1), transparent 26%),
+        linear-gradient(180deg, #f7faff 0%, #eff4fb 100%);
+    }
+    button, input, select {
+      font: inherit;
     }
     .shell {
-      max-width: 1180px;
+      max-width: 1220px;
       margin: 0 auto;
       padding: 18px;
     }
     .panel {
-      background: var(--card);
+      background: var(--paper);
       border: 1px solid var(--line);
-      border-radius: 18px;
+      border-radius: 22px;
       overflow: hidden;
-      box-shadow: 0 12px 28px rgba(15, 45, 82, 0.08);
+      box-shadow: var(--shadow);
     }
     .hero {
-      background: linear-gradient(135deg, var(--navy), #174777);
+      background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 100%);
       color: #fff;
-      padding: 20px;
+      padding: 22px 22px 18px;
     }
     .hero h1 {
       margin: 0 0 8px;
       font-size: 28px;
+      letter-spacing: -0.02em;
     }
     .hero p {
       margin: 0;
       color: rgba(255,255,255,0.86);
-      line-height: 1.5;
+      line-height: 1.55;
       max-width: 72ch;
     }
     .toolbar {
@@ -104,88 +112,254 @@ export function renderDirectoryPage() {
       grid-template-columns: 2fr 1fr 1fr;
       gap: 12px;
       padding: 16px;
-      background: #f9fbfe;
+      background: linear-gradient(90deg, #fafcff 0%, #f3f7fd 100%);
       border-bottom: 1px solid var(--line);
     }
     .toolbar input,
     .toolbar select {
       width: 100%;
-      min-height: 44px;
+      min-height: 46px;
       border: 1px solid var(--line);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 10px 12px;
-      font: inherit;
-      color: var(--text);
       background: #fff;
+      color: var(--ink);
     }
     .summary {
-      padding: 0 16px 14px;
+      padding: 0 16px 16px;
       color: var(--muted);
       font-size: 14px;
     }
-    .table-wrap {
-      overflow: auto;
-      max-height: 70vh;
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      padding: 0 16px 18px;
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      background: #fff;
+    .dir-card {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+      box-shadow: 0 10px 20px rgba(13, 37, 64, 0.04);
+      overflow: hidden;
     }
-    thead th {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      background: var(--navy);
-      color: #fff;
-      text-align: left;
-      padding: 12px 14px;
-      font-size: 13px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+    .dir-card-head {
+      padding: 14px 14px 12px;
+      border-bottom: 1px solid #ebeff6;
     }
-    tbody td {
-      padding: 12px 14px;
-      border-bottom: 1px solid #e6edf7;
-      vertical-align: top;
-    }
-    tbody tr:nth-child(odd) td {
-      background: #fbfdff;
+    .dir-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
     }
     .pill {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
       padding: 6px 10px;
       border-radius: 999px;
-      background: var(--pale);
+      background: var(--sky);
       color: var(--navy);
       font-size: 12px;
       font-weight: bold;
-      white-space: nowrap;
     }
-    .link {
-      color: var(--blue);
+    .dir-card h2 {
+      margin: 0 0 6px;
+      color: var(--navy);
+      font-size: 20px;
+      line-height: 1.15;
+    }
+    .dir-subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 42px;
+    }
+    .dir-card-body {
+      padding: 12px 14px 14px;
+    }
+    .detail-list {
+      display: grid;
+      gap: 8px;
+      margin: 0 0 14px;
+    }
+    .detail-line {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .detail-line strong {
+      color: var(--ink);
+      min-width: 68px;
+      flex: 0 0 68px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .button,
+    .button-link {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
       text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 11px 14px;
+      border-radius: 12px;
       font-weight: bold;
+      font-size: 14px;
     }
-    .link:hover {
-      text-decoration: underline;
+    .button-link.primary,
+    .button.primary {
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%);
+      box-shadow: 0 10px 22px rgba(26, 95, 180, 0.18);
     }
-    .phone-link {
-      color: var(--text);
-      text-decoration: none;
-      font-weight: bold;
+    .button-link.secondary,
+    .button.secondary {
+      color: var(--navy);
+      background: #f4f7fb;
+      border: 1px solid #d6dfeb;
     }
     .empty {
-      padding: 24px 16px 28px;
-      text-align: center;
+      padding: 8px 16px 24px;
       color: var(--muted);
       display: none;
+      text-align: center;
     }
-    @media (max-width: 800px) {
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(13, 37, 64, 0.42);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      z-index: 20;
+    }
+    .overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100vh;
+      width: min(440px, 100vw);
+      background: #fff;
+      box-shadow: -18px 0 38px rgba(13, 37, 64, 0.18);
+      transform: translateX(100%);
+      transition: transform 0.22s ease;
+      z-index: 21;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer.open {
+      transform: translateX(0);
+    }
+    .drawer-head {
+      padding: 18px;
+      background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 100%);
+      color: #fff;
+    }
+    .drawer-head-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .drawer-head h2 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+    .drawer-head p {
+      margin: 0;
+      color: rgba(255,255,255,0.86);
+      line-height: 1.55;
+    }
+    .close {
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 22px;
+      line-height: 1;
+    }
+    .drawer-body {
+      padding: 18px;
+      overflow: auto;
+      display: grid;
+      gap: 16px;
+    }
+    .drawer-card {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+    }
+    .drawer-card h3 {
+      margin: 0 0 10px;
+      color: var(--navy);
+      font-size: 18px;
+    }
+    .drawer-details {
+      display: grid;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .drawer-details strong {
+      color: var(--ink);
+    }
+    .location-preview {
+      min-height: 150px;
+      border-radius: 16px;
+      background:
+        linear-gradient(135deg, rgba(20,54,90,0.9), rgba(26,95,180,0.78)),
+        linear-gradient(180deg, #d8e7f7 0%, #eff6ff 100%);
+      color: #fff;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .location-preview strong {
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+    .location-preview span {
+      color: rgba(255,255,255,0.88);
+      line-height: 1.45;
+    }
+    @media (max-width: 980px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 760px) {
       .shell { padding: 10px; }
-      .toolbar { grid-template-columns: 1fr; }
-      .hero h1 { font-size: 24px; }
-      thead th, tbody td { padding: 10px; }
+      .toolbar,
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .drawer {
+        width: 100vw;
+      }
     }
   </style>
 </head>
@@ -193,11 +367,11 @@ export function renderDirectoryPage() {
   <div class="shell">
     <div class="panel">
       <div class="hero">
-        <h1>GCEMS Station &amp; Phone Directory</h1>
-        <p>Search by station, town, person, unit, or phone number. Use the filters to narrow to station resources or administration contacts.</p>
+        <h1>GCEMS Station and Phone Directory</h1>
+        <p>Search by station, town, person, unit, or phone number. Open details in the drawer and launch maps directly when you need navigation.</p>
       </div>
       <div class="toolbar">
-        <input id="search" type="search" placeholder="Search station, address, unit, staff, or phone" />
+        <input id="search" type="search" placeholder="Search station, address, town, unit, staff, or phone" />
         <select id="groupFilter" aria-label="Directory group">
           <option value="all">All entries</option>
           <option value="stations">Stations only</option>
@@ -210,70 +384,39 @@ export function renderDirectoryPage() {
         </select>
       </div>
       <div class="summary" id="summary">Loading directory...</div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Station / Role</th>
-              <th>Address / Name</th>
-              <th>Unit ID</th>
-              <th>Phone</th>
-              <th>Map</th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
+      <div class="grid" id="cards"></div>
       <div class="empty" id="empty">No matches found. Try a station number, town name, unit ID, or staff name.</div>
     </div>
   </div>
 
+  <div class="overlay" id="overlay"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div class="drawer-head-top">
+        <div>
+          <h2 id="drawerTitle">Directory Item</h2>
+          <p id="drawerSubtitle"></p>
+        </div>
+        <button class="close" id="drawerClose" aria-label="Close directory details">×</button>
+      </div>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
   <script>
     const data = ${payload};
-    const rowsEl = document.getElementById('rows');
+    const cardsEl = document.getElementById('cards');
     const summaryEl = document.getElementById('summary');
     const emptyEl = document.getElementById('empty');
     const searchEl = document.getElementById('search');
     const groupEl = document.getElementById('groupFilter');
     const sortEl = document.getElementById('sortBy');
-
-    function render() {
-      const query = searchEl.value.trim().toLowerCase();
-      const group = groupEl.value;
-      const sortBy = sortEl.value;
-
-      const filtered = data
-        .filter((item) => group === 'all' || item.group === group)
-        .filter((item) => {
-          if (!query) return true;
-          return [item.station, item.address, item.unit, item.phone].join(' ').toLowerCase().includes(query);
-        })
-        .sort((a, b) => {
-          if (sortBy === 'unit') return a.unit.localeCompare(b.unit);
-          if (sortBy === 'phone') return a.phone.localeCompare(b.phone);
-          return a.station.localeCompare(b.station, undefined, { numeric: true });
-        });
-
-      rowsEl.innerHTML = filtered.map((item) => {
-        const addressCell = item.map
-          ? '<a class="link" href="' + item.map + '" target="_blank" rel="noopener">' + escape(item.address) + '</a>'
-          : escape(item.address);
-        const mapCell = item.map
-          ? '<a class="link" href="' + item.map + '" target="_blank" rel="noopener">Open map</a>'
-          : '<span style="color:#94a0ad;">N/A</span>';
-
-        return '<tr>' +
-          '<td>' + escape(item.station) + '</td>' +
-          '<td>' + addressCell + '</td>' +
-          '<td><span class="pill">' + escape(item.unit) + '</span></td>' +
-          '<td><a class="phone-link" href="tel:' + item.phone + '">' + escape(item.phone) + '</a></td>' +
-          '<td>' + mapCell + '</td>' +
-        '</tr>';
-      }).join('');
-
-      summaryEl.textContent = filtered.length + ' entries shown';
-      emptyEl.style.display = filtered.length ? 'none' : 'block';
-    }
+    const overlayEl = document.getElementById('overlay');
+    const drawerEl = document.getElementById('drawer');
+    const drawerTitleEl = document.getElementById('drawerTitle');
+    const drawerSubtitleEl = document.getElementById('drawerSubtitle');
+    const drawerBodyEl = document.getElementById('drawerBody');
+    const closeEl = document.getElementById('drawerClose');
 
     function escape(value) {
       return String(value)
@@ -283,9 +426,133 @@ export function renderDirectoryPage() {
         .replaceAll('"', '&quot;');
     }
 
+    function mapHref(address) {
+      const encoded = encodeURIComponent(address + ', NJ');
+      const ua = navigator.userAgent || '';
+
+      if (/iPhone|iPad|iPod/i.test(ua)) {
+        return 'https://maps.apple.com/?q=' + encoded;
+      }
+      if (/Android/i.test(ua)) {
+        return 'geo:0,0?q=' + encoded;
+      }
+      return 'https://www.google.com/maps/search/?api=1&query=' + encoded;
+    }
+
+    function filteredData() {
+      const query = searchEl.value.trim().toLowerCase();
+      const group = groupEl.value;
+      const sortBy = sortEl.value;
+
+      return data
+        .map((item, index) => ({ ...item, _index: index }))
+        .filter((item) => group === 'all' || item.group === group)
+        .filter((item) => {
+          if (!query) return true;
+          return [item.station, item.address, item.unit, item.phone].join(' ').toLowerCase().includes(query);
+        })
+        .sort((a, b) => {
+          if (sortBy === 'unit') return a.unit.localeCompare(b.unit, undefined, { numeric: true });
+          if (sortBy === 'phone') return a.phone.localeCompare(b.phone);
+          return a.station.localeCompare(b.station, undefined, { numeric: true });
+        });
+    }
+
+    function openDrawer(index) {
+      const item = data[index];
+      if (!item) return;
+
+      drawerTitleEl.textContent = item.station;
+      drawerSubtitleEl.textContent = item.group === 'stations' ? item.address : item.address;
+
+      const mapButton = item.group === 'stations'
+        ? '<a class="button-link primary" href="' + mapHref(item.address) + '" target="_blank" rel="noopener">Open Map</a>'
+        : '';
+
+      const phoneButton = '<a class="button-link secondary" href="tel:' + item.phone + '">Call ' + escape(item.phone) + '</a>';
+
+      const preview = item.group === 'stations'
+        ? '<div class="drawer-card"><div class="location-preview"><strong>' + escape(item.station) + '</strong><span>' + escape(item.address) + '</span></div></div>'
+        : '';
+
+      drawerBodyEl.innerHTML =
+        preview +
+        '<div class="drawer-card">' +
+          '<h3>Details</h3>' +
+          '<div class="drawer-details">' +
+            '<div><strong>' + (item.group === 'stations' ? 'Address' : 'Name') + ':</strong> ' + escape(item.address) + '</div>' +
+            '<div><strong>Unit:</strong> ' + escape(item.unit) + '</div>' +
+            '<div><strong>Phone:</strong> ' + escape(item.phone) + '</div>' +
+            '<div><strong>Category:</strong> ' + escape(item.group === 'stations' ? 'Station / Unit' : 'Administration') + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="drawer-card">' +
+          '<h3>Actions</h3>' +
+          '<div class="actions">' +
+            phoneButton +
+            mapButton +
+          '</div>' +
+        '</div>';
+
+      overlayEl.classList.add('open');
+      drawerEl.classList.add('open');
+      drawerEl.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeDrawer() {
+      overlayEl.classList.remove('open');
+      drawerEl.classList.remove('open');
+      drawerEl.setAttribute('aria-hidden', 'true');
+    }
+
+    function render() {
+      const filtered = filteredData();
+
+      cardsEl.innerHTML = filtered.map((item) => {
+        const mapButton = item.group === 'stations'
+          ? '<a class="button-link secondary" href="' + mapHref(item.address) + '" target="_blank" rel="noopener">Map</a>'
+          : '';
+
+        return '<article class="dir-card">' +
+          '<div class="dir-card-head">' +
+            '<div class="dir-meta">' +
+              '<span class="pill">' + escape(item.group === 'stations' ? 'Station / Unit' : 'Administration') + '</span>' +
+              '<span class="pill">' + escape(item.unit) + '</span>' +
+            '</div>' +
+            '<h2>' + escape(item.station) + '</h2>' +
+            '<p class="dir-subtitle">' + escape(item.address) + '</p>' +
+          '</div>' +
+          '<div class="dir-card-body">' +
+            '<div class="detail-list">' +
+              '<div class="detail-line"><strong>Phone</strong><span>' + escape(item.phone) + '</span></div>' +
+              '<div class="detail-line"><strong>Role</strong><span>' + escape(item.unit) + '</span></div>' +
+            '</div>' +
+            '<div class="actions">' +
+              '<button class="button primary" type="button" data-index="' + item._index + '">Open Details</button>' +
+              mapButton +
+            '</div>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+
+      summaryEl.textContent = filtered.length + ' entries shown';
+      emptyEl.style.display = filtered.length ? 'none' : 'block';
+    }
+
     searchEl.addEventListener('input', render);
     groupEl.addEventListener('change', render);
     sortEl.addEventListener('change', render);
+    cardsEl.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-index]');
+      if (!button) return;
+      openDrawer(Number(button.getAttribute('data-index')));
+    });
+    overlayEl.addEventListener('click', closeDrawer);
+    closeEl.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeDrawer();
+    });
+
     render();
   </script>
 </body>
