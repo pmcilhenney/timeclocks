@@ -5,7 +5,13 @@ const EXTERNAL_LINKS = {
   refresherTraining: "https://register.gcemstrainingacademy.org",
   email: "https://login.microsoftonline.com/",
   countyGuide:
-    "https://www.gloucestercountynj.gov/DocumentCenter/View/9131/2023-Stigma-Free-Guide?bidId=",
+    "https://www.gloucestercountynj.gov/DocumentCenter/View/18634/Copy-of-Gloucester_County_Seal_Update_v2-3-4",
+  ems1Academy: "https://www.ems1academy.com/",
+  ems1AcademyLogo:
+    "https://lms.cdn.lexipol.com/static/10792/images/sites/ems1_academy/logo.svg",
+  emsCharts: "https://zoll.emscharts.com",
+  emsChartsLogo:
+    "https://zoll.emscharts.com/account/Content/images/zoll-emsCHARTS-restricted.png",
   timeclock: "https://kiosk-secure4.aladtec.com/gcems/kiosk",
 };
 
@@ -34,19 +40,22 @@ export function renderLandingPage({
   <title>GCEMS Operations Board</title>
   <style>
     :root {
-      --navy: #0f2744;
-      --navy-deep: #091a30;
-      --blue: #1f5ea7;
-      --blue-soft: #e8f1fb;
-      --ink: #182433;
-      --muted: #5f6c7a;
-      --line: #d4dfeb;
+      --navy: #16324f;
+      --navy-deep: #0c1f33;
+      --blue: #0f6c8f;
+      --blue-soft: #e6f5fb;
+      --teal: #1a8c7a;
+      --amber: #d58b2a;
+      --rose: #b14a5f;
+      --ink: #1b2430;
+      --muted: #5d6673;
+      --line: #d8dee8;
       --paper: #ffffff;
-      --mist: #f3f7fc;
+      --mist: #f7f3ec;
       --gold: #d4aa4e;
       --success: #1a7a45;
       --cancel: #b94141;
-      --shadow: 0 18px 42px rgba(9, 26, 48, 0.12);
+      --shadow: 0 18px 42px rgba(12, 31, 51, 0.12);
       --radius: 22px;
     }
     * { box-sizing: border-box; }
@@ -55,8 +64,9 @@ export function renderLandingPage({
       font-family: Arial, Helvetica, sans-serif;
       color: var(--ink);
       background:
-        radial-gradient(circle at top right, rgba(212,170,78,0.12), transparent 24%),
-        linear-gradient(180deg, #f6f9fd 0%, #eef4fb 100%);
+        radial-gradient(circle at top right, rgba(213,139,42,0.18), transparent 24%),
+        radial-gradient(circle at top left, rgba(26,140,122,0.12), transparent 20%),
+        linear-gradient(180deg, #fcfaf6 0%, #f3f7fc 54%, #eef7f4 100%);
     }
     a { color: inherit; }
     .page {
@@ -65,7 +75,9 @@ export function renderLandingPage({
       padding: 18px;
     }
     .hero {
-      background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 46%, #245c9d 100%);
+      background:
+        radial-gradient(circle at top right, rgba(212,170,78,0.3), transparent 24%),
+        linear-gradient(135deg, #102742 0%, #17395b 38%, #116d69 100%);
       color: #fff;
       border-radius: 28px;
       box-shadow: var(--shadow);
@@ -101,8 +113,8 @@ export function renderLandingPage({
     .hero-copy {
       max-width: 68ch;
       color: rgba(255,255,255,0.9);
-      font-size: 16px;
-      line-height: 1.68;
+      font-size: 17px;
+      line-height: 1.7;
       margin: 0;
     }
     .meta-row {
@@ -123,7 +135,7 @@ export function renderLandingPage({
       font-size: 14px;
     }
     .snapshot {
-      background: rgba(255,255,255,0.98);
+      background: linear-gradient(180deg, rgba(255,255,255,0.98) 0%, #fffaf1 100%);
       color: var(--ink);
       border-radius: 24px;
       padding: 18px;
@@ -142,7 +154,7 @@ export function renderLandingPage({
       border: 1px solid var(--line);
       border-radius: 16px;
       padding: 14px;
-      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      background: linear-gradient(180deg, #ffffff 0%, #fff8ee 100%);
     }
     .snapshot-label {
       margin: 0 0 8px;
@@ -177,7 +189,7 @@ export function renderLandingPage({
     .section-head {
       padding: 18px 20px;
       border-bottom: 1px solid var(--line);
-      background: linear-gradient(180deg, #f8fbff 0%, #eef4fb 100%);
+      background: linear-gradient(90deg, #fdf7ec 0%, #eef8f5 48%, #eef4fb 100%);
     }
     .section-head h2 {
       margin: 0;
@@ -200,14 +212,21 @@ export function renderLandingPage({
       border: 1px solid var(--line);
       border-radius: 18px;
       padding: 18px;
-      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%);
       display: flex;
       flex-direction: column;
       min-height: 230px;
+      box-shadow: 0 10px 26px rgba(12, 31, 51, 0.04);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .action-card:hover {
+      transform: translateY(-2px);
+      border-color: #bfd0e4;
+      box-shadow: 0 16px 32px rgba(12, 31, 51, 0.08);
     }
     .card-kicker {
       margin: 0 0 8px;
-      color: var(--blue);
+      color: var(--amber);
       font-size: 12px;
       font-weight: bold;
       letter-spacing: 0.08em;
@@ -236,74 +255,74 @@ export function renderLandingPage({
       display: inline-block;
       text-decoration: none;
       padding: 12px 16px;
-      border-radius: 10px;
+      border-radius: 12px;
       font-weight: bold;
       font-size: 14px;
-      background: var(--blue);
+      background: linear-gradient(135deg, var(--blue) 0%, var(--teal) 100%);
       color: #fff;
+      box-shadow: 0 10px 20px rgba(15, 108, 143, 0.18);
     }
     .button.secondary {
-      background: var(--blue-soft);
+      background: #fff6e7;
       color: var(--navy);
-      border: 1px solid var(--line);
+      border: 1px solid #ecd5ad;
+      box-shadow: none;
     }
-    .feature-grid {
+    .training-promo {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
-      padding: 20px;
-      align-items: stretch;
+      grid-template-columns: 230px 1fr;
+      gap: 16px;
+      padding: 16px 20px 20px;
+      align-items: center;
     }
-    .feature-panel {
+    .promo-media {
       border: 1px solid var(--line);
-      border-radius: 20px;
+      border-radius: 16px;
       overflow: hidden;
       background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
     }
-    .feature-panel.media img {
+    .promo-media img {
       display: block;
       width: 100%;
-      height: 100%;
-      min-height: 320px;
+      height: 156px;
       object-fit: cover;
       background: #e6eef8;
     }
-    .feature-copy {
-      padding: 22px;
+    .promo-copy {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: linear-gradient(135deg, #fffdfa 0%, #f5fbf8 100%);
+      padding: 16px 18px;
     }
-    .feature-copy h3 {
-      margin: 0 0 10px;
-      font-size: 30px;
+    .promo-copy h3 {
+      margin: 0 0 6px;
+      font-size: 22px;
       color: var(--navy);
-      line-height: 1.04;
-      letter-spacing: -0.04em;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
     }
-    .feature-copy p {
-      margin: 0 0 14px;
-      color: var(--muted);
-      line-height: 1.65;
-    }
-    .detail-list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
-    .detail-list li {
-      position: relative;
-      padding-left: 18px;
+    .promo-copy p {
       margin: 0 0 10px;
-      line-height: 1.58;
-      color: var(--ink);
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 14px;
     }
-    .detail-list li::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 9px;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--gold);
+    .promo-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 12px;
+    }
+    .promo-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #e6dcc7;
+      color: var(--navy);
+      font-size: 13px;
+      font-weight: bold;
     }
     .events-grid {
       display: grid;
@@ -317,6 +336,11 @@ export function renderLandingPage({
       padding: 16px;
       background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
       min-height: 0;
+      box-shadow: 0 10px 24px rgba(12, 31, 51, 0.04);
+    }
+    .event-card[open] {
+      border-color: #c7d7e8;
+      box-shadow: 0 10px 24px rgba(12, 31, 51, 0.06);
     }
     .event-card summary {
       list-style: none;
@@ -395,17 +419,51 @@ export function renderLandingPage({
       border-radius: 18px;
       background: #f8fbff;
     }
-    .footer-note {
-      padding: 0 20px 20px;
+    .resource-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      padding: 20px;
+    }
+    .resource-card {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%);
+      display: flex;
+      flex-direction: column;
+      min-height: 220px;
+      box-shadow: 0 10px 24px rgba(12, 31, 51, 0.04);
+    }
+    .resource-logo {
+      height: 52px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      margin-bottom: 16px;
+      align-self: flex-start;
+      background: transparent;
+    }
+    .resource-card h3 {
+      margin: 0 0 10px;
+      color: var(--navy);
+      font-size: 22px;
+      line-height: 1.12;
+    }
+    .resource-card p {
+      margin: 0;
       color: var(--muted);
-      font-size: 13px;
-      line-height: 1.56;
+      line-height: 1.58;
+      font-size: 14px;
     }
     @media (max-width: 1120px) {
       .hero-grid,
-      .feature-grid,
       .action-grid,
-      .events-grid {
+      .events-grid,
+      .resource-grid {
+        grid-template-columns: 1fr;
+      }
+      .training-promo {
         grid-template-columns: 1fr;
       }
     }
@@ -413,9 +471,10 @@ export function renderLandingPage({
       .page { padding: 10px; }
       .hero-grid,
       .action-grid,
-      .feature-grid,
       .events-grid,
-      .directory-frame { padding: 16px; }
+      .directory-frame,
+      .resource-grid,
+      .training-promo { padding: 16px; }
       .snapshot-grid { grid-template-columns: 1fr; }
       .directory-frame iframe { height: 900px; }
     }
@@ -430,10 +489,20 @@ export function renderLandingPage({
           <p class="eyebrow">Gloucester County EMS</p>
           <h1>Operations Board</h1>
           <p class="hero-copy">
-            Daily-use links, the current class image, upcoming scheduled items, and the contact directory are organized here so crews can move quickly without digging through multiple systems.
+            The core systems crews use most are surfaced here in one place, with a live schedule view, the current class promotion, and a searchable directory built for fast use during the workday.
           </p>
           <div class="meta-row">
-            <div class="meta-pill" id="liveClock">Loading Eastern time...</div>
+            <div class="meta-pill">Eastern time: ${escapeHtml(
+              now.toLocaleString("en-US", {
+                timeZone: "America/New_York",
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+              }),
+            )}</div>
             <div class="meta-pill">Stations and units: ${stationCount}</div>
             <div class="meta-pill">Admin contacts: ${adminCount}</div>
             <div class="meta-pill">Posts represented: ${uniqueStations}</div>
@@ -508,21 +577,20 @@ export function renderLandingPage({
     <section class="section">
       <div class="section-card">
         <div class="section-head">
-          <h2>Current Training Window</h2>
-          <p>The class image stays current on its own. When registration is active, the action stays one tap away.</p>
+          <h2>Current Monthly Class</h2>
+          <p>The current class image stays in sync with the monthly cycle while registration remains one click away.</p>
         </div>
-        <div class="feature-grid">
-          <div class="feature-panel media">
+        <div class="training-promo">
+          <div class="promo-media">
             <img src="${monthlyImageUrl}" alt="Current monthly class image" />
           </div>
-          <div class="feature-panel">
-            <div class="feature-copy">
-              <h3>Monthly Class View</h3>
+          <div class="promo-copy">
+              <h3>Current Class Spotlight</h3>
               <p>
-                The current class graphic updates with the existing monthly cycle, so the page stays current without hand-editing the visual every month.
+                A compact view of the active monthly class promotion with direct access to the current registration page.
               </p>
-              <ul class="detail-list">
-                <li>Board build time: <span id="buildTime">${escapeHtml(
+              <div class="promo-inline">
+                <span class="promo-chip">Updated ${escapeHtml(
                   now.toLocaleString("en-US", {
                     timeZone: "America/New_York",
                     month: "short",
@@ -531,15 +599,13 @@ export function renderLandingPage({
                     hour: "numeric",
                     minute: "2-digit",
                   }),
-                )}</span> Eastern</li>
-                <li>The active image above is the current visual reference for the month.</li>
-                <li>Registration stays one tap away when crews need it.</li>
-              </ul>
+                )} ET</span>
+                <span class="promo-chip">Current monthly cycle</span>
+              </div>
               <div class="card-actions">
                 <a class="button" href="${EXTERNAL_LINKS.monthlyTraining}" target="_blank" rel="noopener">Register for Monthly Class</a>
-                <a class="button secondary" href="${monthlyImageUrl}" target="_blank" rel="noopener">Open Current Image</a>
+                <a class="button secondary" href="${monthlyImageUrl}" target="_blank" rel="noopener">View Graphic</a>
               </div>
-            </div>
           </div>
         </div>
       </div>
@@ -566,50 +632,38 @@ export function renderLandingPage({
         <div class="directory-frame">
           <iframe src="${directoryUrl}" title="GCEMS interactive directory"></iframe>
         </div>
-        <div class="footer-note">
-          If your browser blocks the embedded directory, open it directly:
-          <a href="${directoryUrl}" target="_blank" rel="noopener">${directoryUrl}</a>
-        </div>
       </div>
     </section>
 
     <section class="section">
       <div class="section-card">
         <div class="section-head">
-          <h2>Reference</h2>
-          <p>Resources that belong on the board but are used less often than the primary shift links.</p>
+          <h2>Reference Links</h2>
+          <p>Frequently used systems and county materials that crews may need during routine operations and training.</p>
         </div>
-        <div class="action-grid">
-          <div class="action-card">
+        <div class="resource-grid">
+          <div class="resource-card">
             <p class="card-kicker">Reference</p>
             <h3>County Resource Guide</h3>
-            <p>Open the Gloucester County mental health and substance abuse guide in a new tab.</p>
+            <p>Open the Gloucester County resource guide and county reference material in a new tab.</p>
             <div class="card-actions">
               <a class="button" href="${EXTERNAL_LINKS.countyGuide}" target="_blank" rel="noopener">Open Guide</a>
             </div>
           </div>
-          <div class="action-card">
-            <p class="card-kicker">Directory</p>
-            <h3>Standalone Contact View</h3>
-            <p>Use the full directory outside the embedded frame when you want a larger working view.</p>
+          <div class="resource-card">
+            <img class="resource-logo" src="${EXTERNAL_LINKS.ems1AcademyLogo}" alt="EMS1 Academy logo" />
+            <h3>EMS1 Academy</h3>
+            <p>Access continuing education coursework, assignments, and academy training content.</p>
             <div class="card-actions">
-              <a class="button" href="${directoryUrl}" target="_blank" rel="noopener">Open Directory</a>
+              <a class="button" href="${EXTERNAL_LINKS.ems1Academy}" target="_blank" rel="noopener">Open EMS1 Academy</a>
             </div>
           </div>
-          <div class="action-card">
-            <p class="card-kicker">Calendar</p>
-            <h3>Schedule View</h3>
-            <p>Open the upcoming events list in a separate page when you want a cleaner schedule-only view.</p>
+          <div class="resource-card">
+            <img class="resource-logo" src="${EXTERNAL_LINKS.emsChartsLogo}" alt="EMS Charts logo" />
+            <h3>EMS Charts</h3>
+            <p>Open EMS Charts for documentation, chart review, and patient care reporting workflows.</p>
             <div class="card-actions">
-              <a class="button" href="${origin}/events" target="_blank" rel="noopener">Open Schedule</a>
-            </div>
-          </div>
-          <div class="action-card">
-            <p class="card-kicker">Media</p>
-            <h3>Current Class Graphic</h3>
-            <p>Open the image endpoint directly if you need the active training graphic on its own.</p>
-            <div class="card-actions">
-              <a class="button" href="${monthlyImageUrl}" target="_blank" rel="noopener">Open Image</a>
+              <a class="button" href="${EXTERNAL_LINKS.emsCharts}" target="_blank" rel="noopener">Open EMS Charts</a>
             </div>
           </div>
         </div>
@@ -617,28 +671,6 @@ export function renderLandingPage({
     </section>
   </div>
 
-  <script>
-    const liveClock = document.getElementById("liveClock");
-
-    function formatEastern(date) {
-      return new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/New_York",
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      }).format(date);
-    }
-
-    function updateClock() {
-      liveClock.textContent = "Eastern time: " + formatEastern(new Date());
-    }
-
-    updateClock();
-    window.setInterval(updateClock, 30000);
-  </script>
 </body>
 </html>`;
 }
