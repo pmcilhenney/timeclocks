@@ -135,8 +135,8 @@ export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
     .grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-      padding: 0 16px 18px;
+      gap: 12px;
+      padding: 0 16px 16px;
       align-items: stretch;
     }
     .dir-card {
@@ -147,6 +147,11 @@ export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .dir-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 28px rgba(13, 37, 64, 0.1);
     }
     .dir-card-head {
       padding: 0;
@@ -155,12 +160,12 @@ export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
     .station-thumb {
       display: block;
       width: 100%;
-      height: 122px;
+      height: 102px;
       object-fit: cover;
       background: linear-gradient(135deg, rgba(20,54,90,0.9), rgba(26,95,180,0.78));
     }
     .dir-card-copy {
-      padding: 14px 14px 12px;
+      padding: 12px 12px 10px;
     }
     .dir-meta {
       display: flex;
@@ -171,36 +176,36 @@ export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
     .pill {
       display: inline-flex;
       align-items: center;
-      padding: 6px 10px;
+      padding: 5px 9px;
       border-radius: 999px;
       background: var(--sky);
       color: var(--navy);
-      font-size: 12px;
+      font-size: 11px;
       font-weight: bold;
     }
     .dir-card h2 {
-      margin: 0 0 6px;
+      margin: 0 0 4px;
       color: var(--navy);
-      font-size: 20px;
+      font-size: 18px;
       line-height: 1.15;
     }
     .dir-subtitle {
       margin: 0;
       color: var(--muted);
-      font-size: 14px;
-      line-height: 1.5;
-      min-height: 42px;
+      font-size: 13px;
+      line-height: 1.35;
+      min-height: 34px;
     }
     .dir-card-body {
-      padding: 12px 14px 14px;
+      padding: 10px 12px 12px;
       display: grid;
-      gap: 14px;
+      gap: 10px;
       flex: 1 1 auto;
     }
     .unit-list {
       display: grid;
-      gap: 10px;
-      margin: 0 0 14px;
+      gap: 8px;
+      margin: 0 0 8px;
     }
     .dir-card.standard .unit-list {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -213,7 +218,7 @@ export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
     .unit-row {
       border: 1px solid #e4ebf4;
       border-radius: 14px;
-      padding: 12px;
+      padding: 10px;
       background: #f9fbfe;
       height: 100%;
     }
@@ -222,20 +227,20 @@ export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
       align-items: flex-start;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .unit-name {
       margin: 0;
       color: var(--navy);
-      font-size: 15px;
+      font-size: 14px;
       font-weight: bold;
-      line-height: 1.3;
+      line-height: 1.2;
     }
     .unit-phone {
-      margin: 4px 0 0;
+      margin: 3px 0 0;
       color: var(--muted);
-      font-size: 13px;
-      line-height: 1.4;
+      font-size: 12px;
+      line-height: 1.3;
     }
     .unit-actions {
       display: flex;
@@ -271,10 +276,11 @@ export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 11px 14px;
-      border-radius: 12px;
+      padding: 9px 12px;
+      border-radius: 11px;
       font-weight: bold;
-      font-size: 14px;
+      font-size: 13px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
     }
     .button-link.primary,
     .button.primary {
@@ -282,11 +288,26 @@ export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
       background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%);
       box-shadow: 0 10px 22px rgba(26, 95, 180, 0.18);
     }
+    .button-link.primary:hover,
+    .button.primary:hover,
+    .button-link.secondary:hover,
+    .button.secondary:hover {
+      transform: translateY(-1px);
+    }
+    .button-link.primary:hover,
+    .button.primary:hover {
+      box-shadow: 0 14px 28px rgba(26, 95, 180, 0.24);
+      filter: saturate(1.04);
+    }
     .button-link.secondary,
     .button.secondary {
       color: var(--navy);
       background: #f4f7fb;
       border: 1px solid #d6dfeb;
+    }
+    .button-link.secondary:hover,
+    .button.secondary:hover {
+      box-shadow: 0 10px 20px rgba(13, 37, 64, 0.1);
     }
     .empty {
       padding: 8px 16px 24px;

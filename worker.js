@@ -668,6 +668,7 @@ function normalizeDivertStatusItem(item) {
     statusLabel: [status, reason].filter(Boolean).join(" • "),
     detail: comments || "No additional notes provided.",
     mapQuery: `${facility}, ${county} County, NJ`,
+    erQuery: `${facility} emergency room, ${county} County, NJ`,
   };
 }
 

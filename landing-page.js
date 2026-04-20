@@ -126,10 +126,15 @@ export function renderLandingPage({
       background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
       box-shadow: 0 10px 24px rgba(13, 37, 64, 0.05);
       overflow: hidden;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
     }
     .quick-card[open] {
       border-color: #c5d6ec;
       box-shadow: 0 14px 28px rgba(13, 37, 64, 0.08);
+    }
+    .quick-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 30px rgba(13, 37, 64, 0.1);
     }
     .quick-card summary {
       list-style: none;
@@ -158,6 +163,10 @@ export function renderLandingPage({
     }
     .logo-wrap.county {
       background: linear-gradient(135deg, #fff4df 0%, #f9fbff 100%);
+    }
+    .logo-wrap.ems1 {
+      background: linear-gradient(135deg, #1d64c0 0%, #2f86ef 100%);
+      border-color: rgba(18, 73, 141, 0.28);
     }
     .logo-wrap img {
       max-width: 100%;
@@ -212,12 +221,21 @@ export function renderLandingPage({
       color: #fff;
       background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%);
       box-shadow: 0 10px 22px rgba(26, 95, 180, 0.18);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+    .button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(26, 95, 180, 0.24);
+      filter: saturate(1.04);
     }
     .button.secondary {
       background: #f4f7fb;
       color: var(--navy);
       border: 1px solid #d4deea;
       box-shadow: none;
+    }
+    .button.secondary:hover {
+      box-shadow: 0 10px 22px rgba(13, 37, 64, 0.1);
     }
     .training-grid {
       display: grid;
@@ -235,6 +253,11 @@ export function renderLandingPage({
       grid-template-columns: 108px 1fr;
       gap: 16px;
       align-items: center;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .training-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 30px rgba(13, 37, 64, 0.1);
     }
     .training-icon-shell {
       display: flex;
@@ -269,25 +292,42 @@ export function renderLandingPage({
     }
     .training-details {
       margin-top: 14px;
-      border: 1px solid #dbe4ef;
-      border-radius: 16px;
-      background: #f8fbff;
+      border: 0;
+      background: transparent;
       overflow: hidden;
     }
     .training-details summary {
       cursor: pointer;
       list-style: none;
-      padding: 12px 14px;
-      color: var(--navy);
-      font-weight: bold;
+      padding: 11px 14px;
+      color: #fff;
+      font-weight: 700;
       font-size: 14px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 10px 22px rgba(26, 95, 180, 0.18);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .training-details summary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(26, 95, 180, 0.24);
     }
     .training-details summary::-webkit-details-marker {
       display: none;
     }
+    .training-details-arrow {
+      font-size: 16px;
+      line-height: 1;
+      transition: transform 0.16s ease;
+    }
+    .training-details[open] .training-details-arrow {
+      transform: rotate(180deg);
+    }
     .training-details-body {
-      border-top: 1px solid #dbe4ef;
-      padding: 12px 14px 14px;
+      padding: 12px 0 0;
       display: grid;
       gap: 10px;
     }
@@ -326,6 +366,13 @@ export function renderLandingPage({
       background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
       box-shadow: 0 8px 18px rgba(13, 37, 64, 0.04);
       overflow: hidden;
+    }
+    .event-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .event-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 32px rgba(13, 37, 64, 0.1);
     }
     .event-card[open] {
       border-color: #c8d9ee;
@@ -749,7 +796,7 @@ export function renderLandingPage({
           <details class="quick-card">
             <summary>
               <div class="quick-top">
-                <div class="logo-wrap">
+                <div class="logo-wrap ems1">
                   <img src="${EXTERNAL_LINKS.ems1AcademyLogo}" alt="EMS1 Academy logo" />
                 </div>
                 <div class="quick-copy">
@@ -1027,7 +1074,7 @@ export function renderHospitalStatusPage({ origin, nowIso, divertStatus = null }
 function renderRefresherSchedule(refresherEvents) {
   if (!refresherEvents.length) {
     return `<details class="training-details">
-      <summary>Upcoming refresher dates</summary>
+      <summary><span>Upcoming refresher dates</span><span class="training-details-arrow" aria-hidden="true">▾</span></summary>
       <div class="training-details-body">
         <div class="training-date-card">
           <h4>No upcoming refresher dates in the live calendar</h4>
@@ -1038,7 +1085,7 @@ function renderRefresherSchedule(refresherEvents) {
   }
 
   return `<details class="training-details">
-    <summary>Upcoming refresher dates</summary>
+    <summary><span>Upcoming refresher dates</span><span class="training-details-arrow" aria-hidden="true">▾</span></summary>
     <div class="training-details-body">
       ${refresherEvents
         .map(
@@ -1091,7 +1138,7 @@ function renderDivertSection(divertStatus, origin, options = {}) {
         ? ""
         : `<div class="status-panel-actions">
       <a class="button secondary" href="${origin}/hospital-status" target="_blank" rel="noopener">Open Hospital Board</a>
-      <button class="button" type="button" id="openAllHospitals">Browse Full Juvare Feed</button>
+      <button class="button" type="button" id="openAllHospitals">All Hospitals</button>
     </div>`
     }
     <div class="status-grid ${isStandalone ? "wallboard" : ""}">${renderHospitalCards(divertStatus.items, origin, {
@@ -1107,7 +1154,6 @@ function renderHospitalCards(items, origin, options = {}) {
       const toneLabel =
         item.tone === "critical" ? "Divert" : item.tone === "warning" ? "Advisory" : "Normal";
       const iconUrl = item.brand ? `${origin}/hospital-icon/${encodeURIComponent(item.brand)}` : "";
-      const streetViewUrl = `${origin}/streetview?address=${encodeURIComponent(item.mapQuery)}`;
       const logoMarkup = iconUrl
         ? `<div class="status-logo"><img src="${iconUrl}" alt="${escapeHtml(item.facility)} logo" /></div>`
         : `<div class="status-logo" aria-hidden="true"></div>`;
@@ -1129,12 +1175,12 @@ function renderHospitalCards(items, origin, options = {}) {
         <div class="status-copy">
           <div class="status-tone">${escapeHtml(toneLabel)}</div>
           <h3>${escapeHtml(item.facility)}</h3>
-          <p class="status-line"><strong>${escapeHtml(item.county)}</strong> County</p>
-          <p class="status-line">${escapeHtml(item.statusLabel)}</p>
-          <p class="status-line">${escapeHtml(item.detail)}</p>
+          <p class="status-line status-line-meta">${escapeHtml(item.county)} County</p>
+          <p class="status-line status-line-status">${escapeHtml(item.statusLabel)}</p>
+          <p class="status-line status-line-detail">${escapeHtml(item.detail)}</p>
           <div class="status-actions">
             <button class="button" type="button" data-hospital-id="${escapeHtml(String(item.id))}">Open Details</button>
-            <a class="button secondary" href="${renderMapHref(item.mapQuery)}" target="_blank" rel="noopener">Map</a>
+            <a class="button secondary" href="${renderMapHref(item.erQuery || item.mapQuery)}" target="_blank" rel="noopener">Map</a>
           </div>
         </div>
       </article>`;
@@ -1202,7 +1248,7 @@ function renderHospitalScript(divertStatus, origin) {
       drawerTitleEl.textContent = item.facility;
       drawerSubtitleEl.textContent = item.county + ' County';
       drawerBodyEl.innerHTML =
-        '<div class="drawer-card"><img class="drawer-photo" src="' + streetViewHref(item.mapQuery) + '" alt="' + escapeHtmlJs(item.facility) + ' street view" loading="lazy" /></div>' +
+        '<div class="drawer-card"><img class="drawer-photo" src="' + streetViewHref(item.erQuery || item.mapQuery) + '" alt="' + escapeHtmlJs(item.facility) + ' emergency entrance street view" loading="lazy" /></div>' +
         '<div class="drawer-card">' +
           '<h3>Current Status</h3>' +
           '<div class="drawer-details">' +
@@ -1214,7 +1260,7 @@ function renderHospitalScript(divertStatus, origin) {
         '<div class="drawer-card">' +
           '<h3>Actions</h3>' +
           '<div class="status-actions">' +
-            '<a class="button secondary" href="' + mapHref(item.mapQuery) + '" target="_blank" rel="noopener">Open Map</a>' +
+            '<a class="button secondary" href="' + mapHref(item.erQuery || item.mapQuery) + '" target="_blank" rel="noopener">Open Map</a>' +
             '<a class="button secondary" href="https://njdivert.juvare.com" target="_blank" rel="noopener">Open Juvare</a>' +
           '</div>' +
         '</div>';
@@ -1264,7 +1310,7 @@ function renderHospitalScript(divertStatus, origin) {
             '<p>' + escapeHtmlJs(item.detail) + '</p>' +
             '<div class="status-actions">' +
               '<button class="button" type="button" data-full-hospital-id="' + escapeHtmlJs(String(item.id)) + '">Open Details</button>' +
-              '<a class="button secondary" href="' + mapHref(item.mapQuery) + '" target="_blank" rel="noopener">Map</a>' +
+              '<a class="button secondary" href="' + mapHref(item.erQuery || item.mapQuery) + '" target="_blank" rel="noopener">Map</a>' +
             '</div>' +
           '</div>';
         }).join('');
@@ -1327,12 +1373,21 @@ function renderHospitalStyles() {
       cursor: pointer;
       background: linear-gradient(135deg, #1a5fb4 0%, #12498d 100%);
       box-shadow: 0 10px 22px rgba(26, 95, 180, 0.18);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+    .button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(26, 95, 180, 0.24);
+      filter: saturate(1.04);
     }
     .button.secondary {
       background: #f4f7fb;
       color: #14365a;
       border: 1px solid #d4deea;
       box-shadow: none;
+    }
+    .button.secondary:hover {
+      box-shadow: 0 10px 22px rgba(13, 37, 64, 0.1);
     }
     .status-shell { padding: 18px; }
     .status-shell.standalone { padding: 12px; }
@@ -1341,9 +1396,9 @@ function renderHospitalStyles() {
     .status-panel-actions.hidden { display:none; }
     .status-chip { display:inline-flex; align-items:center; border-radius:999px; padding:9px 13px; background:#edf4ff; color:#14365a; font-size:12px; font-weight:bold; }
     .status-chip.alert { background:#fff1e8; color:#9b4d00; }
-    .status-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .status-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
     .status-grid.wallboard { grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
-    .status-card { border:1px solid #dbe3ee; border-radius:16px; background:linear-gradient(180deg,#ffffff 0%,#fbfcff 100%); box-shadow:0 8px 18px rgba(13,37,64,0.04); padding:14px; display:grid; grid-template-columns:72px 1fr; gap:14px; align-items:start; }
+    .status-card { border:1px solid #dbe3ee; border-radius:16px; background:linear-gradient(180deg,#ffffff 0%,#fbfcff 100%); box-shadow:0 8px 18px rgba(13,37,64,0.04); padding:12px; display:grid; grid-template-columns:60px 1fr; gap:12px; align-items:start; }
     .status-card.wallboard { min-height:174px; padding:14px; grid-template-columns:72px 1fr; gap:12px; align-content:start; }
     .status-card.normal { border-color:#bfe8c8; background:linear-gradient(180deg,#f8fff9 0%,#ffffff 100%); }
     .status-card.critical { border-color:#f1c1c1; background:linear-gradient(180deg,#fff8f8 0%,#fffdfd 100%); }
@@ -1352,17 +1407,20 @@ function renderHospitalStyles() {
     .status-card.critical .status-tone { background:#fce2e2; color:#a12626; }
     .status-card.warning .status-tone { background:#fdebd2; color:#9b5b10; }
     .status-card.normal .status-tone { background:#27c05d; color:#fff; }
-    .status-logo { width:72px; height:72px; border-radius:18px; background:linear-gradient(180deg,#ffffff 0%,#f6f9fd 100%); border:1px solid #d9e4f0; display:flex; align-items:center; justify-content:center; padding:8px; overflow:hidden; }
+    .status-logo { width:60px; height:60px; border-radius:16px; background:linear-gradient(180deg,#ffffff 0%,#f6f9fd 100%); border:1px solid #d9e4f0; display:flex; align-items:center; justify-content:center; padding:7px; overflow:hidden; }
     .status-card.wallboard .status-logo { width:72px; height:72px; border-radius:18px; padding:8px; }
     .status-logo img { width:100%; height:100%; object-fit:contain; display:block; }
     .status-copy { min-width:0; }
-    .status-card h3 { margin:0 0 6px; color:#14365a; font-size:16px; line-height:1.28; }
+    .status-card h3 { margin:0 0 4px; color:#14365a; font-size:15px; line-height:1.2; }
     .status-card.wallboard h3 { font-size:21px; margin:0 0 8px; line-height:1.08; letter-spacing:-0.03em; min-height:68px; }
-    .status-line { margin:0; color:#5e6977; font-size:13px; line-height:1.5; }
+    .status-line { margin:0; color:#5e6977; font-size:12px; line-height:1.38; }
+    .status-line-meta { font-weight:700; color:#3e5167; }
+    .status-line-status { margin-top:2px; font-weight:700; color:#14365a; }
+    .status-line-detail { margin-top:2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     .status-line.wallboard-status { font-size:14px; font-weight:800; color:#14365a; line-height:1.25; margin-bottom:4px; }
     .status-line.wallboard-reason { font-size:13px; line-height:1.35; min-height:36px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     .status-line strong { color:#1f2a36; }
-    .status-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .status-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
     .overlay { position:fixed; inset:0; background:rgba(13,37,64,0.42); opacity:0; pointer-events:none; transition:opacity 0.18s ease; z-index:50; }
     .overlay.open { opacity:1; pointer-events:auto; }
     .drawer { position:fixed; top:0; right:0; height:100vh; width:min(460px,100vw); background:#fff; box-shadow:-18px 0 38px rgba(13,37,64,0.18); transform:translateX(100%); transition:transform 0.22s ease; z-index:51; display:flex; flex-direction:column; }
