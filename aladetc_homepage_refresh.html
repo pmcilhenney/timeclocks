@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GCEMS Manager Landing Page</title>
+  <style>
+    :root {
+      --navy: #0f2744;
+      --blue: #1d4f91;
+      --sky: #dcecff;
+      --mist: #f5f9ff;
+      --ink: #132033;
+      --muted: #5b6880;
+      --line: #c9d8ec;
+      --gold: #d5a94b;
+      --white: #ffffff;
+      --success: #146c43;
+      --shadow: 0 18px 45px rgba(11, 31, 56, 0.12);
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(213, 169, 75, 0.14), transparent 34%),
+        linear-gradient(180deg, #eef5ff 0%, #f8fbff 48%, #edf4fc 100%);
+    }
+
+    a {
+      color: var(--blue);
+    }
+
+    img {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 48px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(15, 39, 68, 0.98), rgba(29, 79, 145, 0.94));
+      color: var(--white);
+      border-radius: 32px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -80px -90px auto;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: rgba(213, 169, 75, 0.14);
+      filter: blur(4px);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.95fr;
+      gap: 24px;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-copy h1 {
+      margin: 16px 0 10px;
+      font-size: clamp(2rem, 4vw, 3.4rem);
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+    }
+
+    .hero-copy p {
+      margin: 0;
+      max-width: 58ch;
+      font-size: 1.02rem;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 0.95rem;
+    }
+
+    .hero-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .action-card {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 18px;
+      padding: 16px;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .action-card:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .action-card strong,
+    .panel-card h2,
+    .section-head h2 {
+      letter-spacing: -0.02em;
+    }
+
+    .action-card span {
+      display: block;
+      margin-top: 6px;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 0.93rem;
+    }
+
+    .hero-side {
+      display: grid;
+      gap: 14px;
+    }
+
+    .panel-card {
+      background: rgba(255, 255, 255, 0.97);
+      color: var(--ink);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: inset 0 0 0 1px rgba(15, 39, 68, 0.06);
+    }
+
+    .panel-card h2 {
+      margin: 0 0 10px;
+      font-size: 1.08rem;
+    }
+
+    .panel-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .panel-card .button-link {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--navy);
+      color: var(--white);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .status-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 0.94rem;
+      color: var(--muted);
+    }
+
+    .pulse {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 0 rgba(20, 108, 67, 0.45);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(20, 108, 67, 0.45); }
+      70% { box-shadow: 0 0 0 12px rgba(20, 108, 67, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(20, 108, 67, 0); }
+    }
+
+    .section {
+      margin-top: 28px;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .quick-card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .quick-card img {
+      width: 74px;
+      height: 74px;
+      object-fit: cover;
+      border-radius: 16px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(15, 39, 68, 0.08);
+    }
+
+    .quick-card h3 {
+      margin: 0 0 10px;
+      font-size: 1.16rem;
+    }
+
+    .quick-card p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .quick-card a {
+      display: inline-block;
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: clamp(1.4rem, 2.3vw, 2rem);
+    }
+
+    .section-head p {
+      margin: 4px 0 0;
+      color: var(--muted);
+    }
+
+    .directory-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .directory-tools input,
+    .directory-tools select {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--white);
+      color: var(--ink);
+      min-height: 44px;
+      font: inherit;
+    }
+
+    .directory-wrap {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--white);
+    }
+
+    th,
+    td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid #e7eef8;
+      vertical-align: top;
+    }
+
+    th {
+      background: #eaf2fd;
+      color: var(--navy);
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    tr:hover td {
+      background: #f8fbff;
+    }
+
+    .section-row td {
+      background: #f2f7ff;
+      color: var(--navy);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #eef4ff;
+      border: 1px solid #d8e5f8;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .copy-btn {
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--white);
+      color: var(--navy);
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .copy-btn:hover {
+      background: var(--mist);
+    }
+
+    .results-bar {
+      padding: 14px 18px;
+      background: linear-gradient(180deg, #f7fbff, #edf5ff);
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      font-size: 0.95rem;
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      text-align: center;
+    }
+
+    .js-note {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid,
+      .quick-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page {
+        width: min(100% - 18px, 1180px);
+        padding-top: 10px;
+      }
+
+      .hero,
+      .quick-card,
+      .panel-card {
+        border-radius: 20px;
+      }
+
+      th,
+      td {
+        padding: 12px;
+      }
+
+      .directory-tools {
+        width: 100%;
+      }
+
+      .directory-tools input,
+      .directory-tools select {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <img src="https://www.gc-ems.com/images/main.png" alt="Gloucester County EMS logo" />
+          <h1>GCEMS Operations &amp; Resource Hub</h1>
+          <p>
+            A refreshed landing page for daily operations, training access, county resources, station contacts,
+            and administration numbers. Everything from the current homepage is preserved here in a cleaner layout.
+          </p>
+          <div class="badge-row">
+            <div class="badge">Station directory</div>
+            <div class="badge">Training access</div>
+            <div class="badge">County guide</div>
+            <div class="badge" id="clockBadge">Loading local time...</div>
+          </div>
+          <div class="hero-actions">
+            <a class="action-card" href="https://register.gcemstrainingacademy.org" target="_blank" rel="noopener">
+              <strong>Monthly In-Person FREE CEU Class</strong>
+              <span>Open the training registration portal.</span>
+            </a>
+            <a class="action-card" href="https://register.gcemstrainingacademy.org" target="_blank" rel="noopener">
+              <strong>EMT Refresher Training Registration</strong>
+              <span>Jump directly into refresher registration.</span>
+            </a>
+            <a class="action-card" href="https://www.gloucestercountynj.gov/DocumentCenter/View/9131/2023-Stigma-Free-Guide?bidId=" target="_blank" rel="noopener">
+              <strong>Mental Health &amp; Substance Abuse Guide</strong>
+              <span>Download the Gloucester County stigma-free resource guide.</span>
+            </a>
+            <a class="action-card" href="https://login.microsoftonline.com/" target="_blank" rel="noopener">
+              <strong>GC Email Login</strong>
+              <span>Access Outlook and county email.</span>
+            </a>
+          </div>
+          <div class="js-note">This version includes light JavaScript for live search, time display, and quick-copy actions. If scripts are blocked, the page still remains fully usable.</div>
+        </div>
+        <div class="hero-side">
+          <div class="panel-card">
+            <h2>Operations Snapshot</h2>
+            <p>Quick access to station phone numbers, addresses, unit IDs, and administration contacts in one place.</p>
+            <div class="status-line">
+              <span class="pulse"></span>
+              <span id="jsStatus">JavaScript enhancements loading...</span>
+            </div>
+          </div>
+          <div class="panel-card">
+            <h2>Email Access</h2>
+            <p>Use the Outlook login below if you need county email from this landing page.</p>
+            <a class="button-link" href="https://login.microsoftonline.com/" target="_blank" rel="noopener">Open GC Email</a>
+          </div>
+          <div class="panel-card">
+            <h2>Training Image</h2>
+            <img src="https://ceu-image.gcemstrainingacademy.org/monthly-image" alt="Monthly in-person training" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="quick-grid">
+        <article class="quick-card">
+          <img src="https://ceu-image.gcemstrainingacademy.org/monthly-image" alt="Training class" />
+          <h3>Monthly In-Person FREE CEU Class</h3>
+          <p>Keep the training link prominent while making the call to action more visible and current.</p>
+          <a href="https://register.gcemstrainingacademy.org" target="_blank" rel="noopener">Go to registration</a>
+        </article>
+        <article class="quick-card">
+          <img src="https://www.gloucestercountynj.gov/DocumentCenter/View/16238/outlook-icon.png" alt="Outlook login icon" />
+          <h3>GC Email Login</h3>
+          <p>Direct Microsoft login access for county email from the homepage without hunting through menus.</p>
+          <a href="https://login.microsoftonline.com/" target="_blank" rel="noopener">Open Outlook login</a>
+        </article>
+        <article class="quick-card">
+          <img src="https://www.gc-ems.com/images/main.png" alt="GCEMS logo" />
+          <h3>County Resource Guide</h3>
+          <p>Preserves the current mental health and substance abuse guide link and gives it a stronger placement.</p>
+          <a href="https://www.gloucestercountynj.gov/DocumentCenter/View/9131/2023-Stigma-Free-Guide?bidId=" target="_blank" rel="noopener">Download guide</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>Station &amp; Unit Directory</h2>
+          <p>Search by station, address, unit ID, phone number, or staff name.</p>
+        </div>
+        <div class="directory-tools">
+          <input id="directorySearch" type="search" placeholder="Search stations, units, phones, staff..." />
+          <select id="directoryFilter" aria-label="Filter directory">
+            <option value="all">Show all</option>
+            <option value="stations">Stations only</option>
+            <option value="admin">Administration only</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="directory-wrap">
+        <div class="results-bar" id="resultsBar">Showing all directory entries.</div>
+        <div class="table-scroll">
+          <table id="directoryTable">
+            <thead>
+              <tr>
+                <th>Station / Role</th>
+                <th>Address / Name</th>
+                <th>Unit ID</th>
+                <th>Phone</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-group="stations">
+                <td>ODS</td>
+                <td><a href="https://goo.gl/maps/DAkjtC1srqQNDWec9" target="_blank" rel="noopener">HQ - 1200 N. Delsea Drive, Clayton</a></td>
+                <td><span class="pill">BLS 100</span></td>
+                <td>856-364-5761</td>
+                <td><button class="copy-btn" data-phone="856-364-5761">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>ODS</td>
+                <td><a href="https://goo.gl/maps/DAkjtC1srqQNDWec9" target="_blank" rel="noopener">HQ - 1200 N. Delsea Drive, Clayton</a></td>
+                <td><span class="pill">BLS 200</span></td>
+                <td>856-508-0272</td>
+                <td><button class="copy-btn" data-phone="856-508-0272">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>Office</td>
+                <td><a href="https://goo.gl/maps/DAkjtC1srqQNDWec9" target="_blank" rel="noopener">HQ - 1200 N. Delsea Drive, Clayton</a></td>
+                <td><span class="pill">GCEMS Admin</span></td>
+                <td>856-307-7120</td>
+                <td><button class="copy-btn" data-phone="856-307-7120">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>82-1</td>
+                <td><a href="https://goo.gl/maps/QoTGFqgpU7U5QCNy9" target="_blank" rel="noopener">49 Jennie Lane (49 Coontown Rd), Logan Twp.</a></td>
+                <td><span class="pill">BLS 11</span></td>
+                <td>856-508-0566</td>
+                <td><button class="copy-btn" data-phone="856-508-0566">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>82-2</td>
+                <td><a href="https://goo.gl/maps/8urzmergDMJSS7vx9" target="_blank" rel="noopener">124 Woodstown Rd., Woolwich</a></td>
+                <td><span class="pill">BLS 13</span></td>
+                <td>856-508-0565</td>
+                <td><button class="copy-btn" data-phone="856-508-0565">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>82-3</td>
+                <td><a href="https://goo.gl/maps/sSuJZay8QrFcYycP9" target="_blank" rel="noopener">32 E. Broad St., Paulsboro</a></td>
+                <td><span class="pill">BLS 16</span></td>
+                <td>856-508-4256</td>
+                <td><button class="copy-btn" data-phone="856-508-4256">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>82-4</td>
+                <td><a href="https://goo.gl/maps/kRRkyNSyaQZX9c5R7" target="_blank" rel="noopener">794 Grove Rd., West Deptford</a></td>
+                <td><span class="pill">BLS 18</span></td>
+                <td>856-508-0576</td>
+                <td><button class="copy-btn" data-phone="856-508-0576">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>82-5</td>
+                <td><a href="https://goo.gl/maps/PvPgKpQLAQPmWzbn7" target="_blank" rel="noopener">1267 Hessian Ave., West Deptford</a></td>
+                <td><span class="pill">QRV 1</span></td>
+                <td>856-508-0579</td>
+                <td><button class="copy-btn" data-phone="856-508-0579">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>82-5</td>
+                <td><a href="https://goo.gl/maps/PvPgKpQLAQPmWzbn7" target="_blank" rel="noopener">1267 Hessian Ave., West Deptford</a></td>
+                <td><span class="pill">BLS 20</span></td>
+                <td>856-508-0579</td>
+                <td><button class="copy-btn" data-phone="856-508-0579">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>82-6</td>
+                <td><a href="https://goo.gl/maps/JXXeGnXJiVTBoJ4t7" target="_blank" rel="noopener">411 Main St., Mantua</a></td>
+                <td><span class="pill">BLS 22</span></td>
+                <td>856-508-0571</td>
+                <td><button class="copy-btn" data-phone="856-508-0571">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>82-7</td>
+                <td><a href="https://goo.gl/maps/5BquW52dgkD3ERkV9" target="_blank" rel="noopener">199 West Ave., Pitman</a></td>
+                <td><span class="pill">BLS 26</span></td>
+                <td>856-508-0577</td>
+                <td><button class="copy-btn" data-phone="856-508-0577">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>82-7</td>
+                <td><a href="https://goo.gl/maps/5BquW52dgkD3ERkV9" target="_blank" rel="noopener">199 West Ave., Pitman</a></td>
+                <td><span class="pill">BLS 27</span></td>
+                <td>856-553-2355</td>
+                <td><button class="copy-btn" data-phone="856-553-2355">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>82-8</td>
+                <td><a href="https://goo.gl/maps/DAkjtC1srqQNDWec9" target="_blank" rel="noopener">1200 N. Delsea Drive, Clayton</a></td>
+                <td><span class="pill">BLS 30</span></td>
+                <td>856-364-5836</td>
+                <td><button class="copy-btn" data-phone="856-364-5836">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>82-8</td>
+                <td><a href="https://goo.gl/maps/DAkjtC1srqQNDWec9" target="_blank" rel="noopener">1200 N. Delsea Drive, Clayton</a></td>
+                <td><span class="pill">BLS 31</span></td>
+                <td>856-508-0578</td>
+                <td><button class="copy-btn" data-phone="856-508-0578">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>83-1</td>
+                <td><a href="https://goo.gl/maps/V6tLWGfjZWnLniGc9" target="_blank" rel="noopener">637 N. Broad St., Woodbury</a></td>
+                <td><span class="pill">BLS 34</span></td>
+                <td>856-462-5328</td>
+                <td><button class="copy-btn" data-phone="856-462-5328">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>83-2</td>
+                <td><a href="https://goo.gl/maps/51tt4GadUaEutf5WA" target="_blank" rel="noopener">664 Harrisonville Rd., South Harrison</a></td>
+                <td><span class="pill">QRV 2</span></td>
+                <td>856-508-0583</td>
+                <td><button class="copy-btn" data-phone="856-508-0583">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>83-2</td>
+                <td><a href="https://goo.gl/maps/51tt4GadUaEutf5WA" target="_blank" rel="noopener">664 Harrisonville Rd., South Harrison</a></td>
+                <td><span class="pill">BLS 15</span></td>
+                <td>856-508-0583</td>
+                <td><button class="copy-btn" data-phone="856-508-0583">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>83-3</td>
+                <td><a href="https://goo.gl/maps/HGnvx5Re9qANEgj66?coh=178572&amp;entry=tt" target="_blank" rel="noopener">137 North Main Street, Harrison Township</a></td>
+                <td><span class="pill">BLS 38</span></td>
+                <td>856-508-0580</td>
+                <td><button class="copy-btn" data-phone="856-508-0580">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>83-4</td>
+                <td><a href="https://goo.gl/maps/dJC9ZsRNgu3hbhGM8" target="_blank" rel="noopener">1672 Coles Mill Rd., Franklinville</a></td>
+                <td><span class="pill">BLS 41</span></td>
+                <td>856-508-0582</td>
+                <td><button class="copy-btn" data-phone="856-508-0582">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>83-5</td>
+                <td><a href="https://goo.gl/maps/fjcEsynZUsHZ7oUE8" target="_blank" rel="noopener">113 Catawba Ave., Newfield</a></td>
+                <td><span class="pill">QRV 3</span></td>
+                <td>856-270-9236</td>
+                <td><button class="copy-btn" data-phone="856-270-9236">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>83-5</td>
+                <td><a href="https://goo.gl/maps/fjcEsynZUsHZ7oUE8" target="_blank" rel="noopener">113 Catawba Ave., Newfield</a></td>
+                <td><span class="pill">BLS 43</span></td>
+                <td>856-270-9236</td>
+                <td><button class="copy-btn" data-phone="856-270-9236">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>83-6</td>
+                <td><a href="https://goo.gl/maps/1pLtwBmDzrzYaDuW9" target="_blank" rel="noopener">254 County House Rd., Clarksboro</a></td>
+                <td><span class="pill">BLS 17</span></td>
+                <td>856-508-0573</td>
+                <td><button class="copy-btn" data-phone="856-508-0573">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>83-7</td>
+                <td><a href="https://goo.gl/maps/Vi7owfJS4h8T6JY17" target="_blank" rel="noopener">1219 Delsea Dr., Deptford Twp</a></td>
+                <td><span class="pill">BLS 45</span></td>
+                <td>856-508-0042</td>
+                <td><button class="copy-btn" data-phone="856-508-0042">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>83-8</td>
+                <td><a href="https://goo.gl/maps/rJ4LiCVZZmELeDGS9" target="_blank" rel="noopener">2506 Good Intent Rd., Deptford Twp</a></td>
+                <td><span class="pill">BLS 47</span></td>
+                <td>856-508-0852</td>
+                <td><button class="copy-btn" data-phone="856-508-0852">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>83-8</td>
+                <td><a href="https://goo.gl/maps/rJ4LiCVZZmELeDGS9" target="_blank" rel="noopener">2506 Good Intent Rd., Deptford Twp</a></td>
+                <td><span class="pill">BLS 48</span></td>
+                <td>856-553-3407</td>
+                <td><button class="copy-btn" data-phone="856-553-3407">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>84-1</td>
+                <td><a href="https://goo.gl/maps/aAmS5HRkA6k27dVw7" target="_blank" rel="noopener">1200 Glassboro Rd., Williamstown</a></td>
+                <td><span class="pill">BLS 61</span></td>
+                <td>856-508-0384</td>
+                <td><button class="copy-btn" data-phone="856-508-0384">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>84-2</td>
+                <td><a href="https://goo.gl/maps/ZhbsEx1rpxofMGhT7" target="_blank" rel="noopener">700 Corkery Lane, Williamstown</a></td>
+                <td><span class="pill">BLS 63</span></td>
+                <td>856-508-0382</td>
+                <td><button class="copy-btn" data-phone="856-508-0382">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>84-3</td>
+                <td><a href="https://goo.gl/maps/7bRzV5gzUHL8XEUv7" target="_blank" rel="noopener">295 Whitehall Rd., Williamstown</a></td>
+                <td><span class="pill">BLS 65</span></td>
+                <td>856-716-4481</td>
+                <td><button class="copy-btn" data-phone="856-716-4481">Copy</button></td>
+              </tr>
+              <tr data-group="stations">
+                <td>84-3</td>
+                <td><a href="https://goo.gl/maps/7bRzV5gzUHL8XEUv7" target="_blank" rel="noopener">295 Whitehall Rd., Williamstown</a></td>
+                <td><span class="pill">QRV 4</span></td>
+                <td>856-269-6856</td>
+                <td><button class="copy-btn" data-phone="856-269-6856">Copy</button></td>
+              </tr>
+              <tr class="section-row" data-group="admin">
+                <td colspan="5">Administration Staff</td>
+              </tr>
+              <tr data-group="admin">
+                <td>Chief</td>
+                <td>Andy Lovell</td>
+                <td><span class="pill">BLS 101</span></td>
+                <td>609-374-2206</td>
+                <td><button class="copy-btn" data-phone="609-374-2206">Copy</button></td>
+              </tr>
+              <tr data-group="admin">
+                <td>AttC</td>
+                <td>Patrick McIlhenney</td>
+                <td><span class="pill">BLS 102</span></td>
+                <td>856-510-7777</td>
+                <td><button class="copy-btn" data-phone="856-510-7777">Copy</button></td>
+              </tr>
+              <tr data-group="admin">
+                <td>AttC</td>
+                <td>Wendy Collins</td>
+                <td><span class="pill">BLS 103</span></td>
+                <td>856-508-0229</td>
+                <td><button class="copy-btn" data-phone="856-508-0229">Copy</button></td>
+              </tr>
+              <tr data-group="admin">
+                <td>AttC</td>
+                <td>Dawn Amos</td>
+                <td><span class="pill">BLS 105</span></td>
+                <td>856-508-0485</td>
+                <td><button class="copy-btn" data-phone="856-508-0485">Copy</button></td>
+              </tr>
+              <tr data-group="admin">
+                <td>Scheduler</td>
+                <td>David Couch</td>
+                <td><span class="pill">N / A</span></td>
+                <td>856-364-5855</td>
+                <td><button class="copy-btn" data-phone="856-364-5855">Copy</button></td>
+              </tr>
+              <tr data-group="admin">
+                <td>Logistics</td>
+                <td>Donald Hymer</td>
+                <td><span class="pill">N / A</span></td>
+                <td>856-508-0575</td>
+                <td><button class="copy-btn" data-phone="856-508-0575">Copy</button></td>
+              </tr>
+              <tr data-group="admin">
+                <td>Logistics</td>
+                <td>Adam Abernethy</td>
+                <td><span class="pill">N / A</span></td>
+                <td>856-508-0481</td>
+                <td><button class="copy-btn" data-phone="856-508-0481">Copy</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="footer-note">
+        If the ALADETC editor strips JavaScript, keep the HTML/CSS and remove only the script block at the bottom. The directory and all links will still work.
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      var clockBadge = document.getElementById('clockBadge');
+      var jsStatus = document.getElementById('jsStatus');
+      var searchInput = document.getElementById('directorySearch');
+      var filterSelect = document.getElementById('directoryFilter');
+      var resultsBar = document.getElementById('resultsBar');
+      var rows = Array.prototype.slice.call(document.querySelectorAll('#directoryTable tbody tr'));
+      var copyButtons = Array.prototype.slice.call(document.querySelectorAll('.copy-btn'));
+
+      jsStatus.textContent = 'JavaScript enhancements active: live search, local time, and quick-copy.';
+
+      function updateClock() {
+        var now = new Date();
+        clockBadge.textContent = 'Local time: ' + now.toLocaleString([], {
+          weekday: 'short',
+          hour: 'numeric',
+          minute: '2-digit',
+          month: 'short',
+          day: 'numeric'
+        });
+      }
+
+      function applyFilters() {
+        var query = (searchInput.value || '').toLowerCase().trim();
+        var group = filterSelect.value;
+        var visibleRows = 0;
+
+        rows.forEach(function (row) {
+          var rowGroup = row.getAttribute('data-group');
+          var isSection = row.classList.contains('section-row');
+          var text = row.textContent.toLowerCase();
+          var groupMatch = group === 'all' || rowGroup === group;
+          var textMatch = !query || text.indexOf(query) !== -1;
+          var show = groupMatch && textMatch;
+
+          if (isSection) {
+            row.style.display = group === 'stations' ? 'none' : '';
+            return;
+          }
+
+          row.style.display = show ? '' : 'none';
+          if (show) visibleRows += 1;
+        });
+
+        if (!visibleRows) {
+          resultsBar.textContent = 'No matches found. Try a station number, town, unit ID, phone number, or staff name.';
+        } else if (query || group !== 'all') {
+          resultsBar.textContent = 'Showing ' + visibleRows + ' matching entries.';
+        } else {
+          resultsBar.textContent = 'Showing all directory entries.';
+        }
+      }
+
+      function copyPhoneNumber(button) {
+        var phone = button.getAttribute('data-phone');
+
+        if (!navigator.clipboard || !navigator.clipboard.writeText) {
+          button.textContent = phone;
+          return;
+        }
+
+        navigator.clipboard.writeText(phone).then(function () {
+          var original = button.textContent;
+          button.textContent = 'Copied';
+          window.setTimeout(function () {
+            button.textContent = original;
+          }, 1400);
+        }).catch(function () {
+          button.textContent = phone;
+        });
+      }
+
+      updateClock();
+      window.setInterval(updateClock, 30000);
+      searchInput.addEventListener('input', applyFilters);
+      filterSelect.addEventListener('change', applyFilters);
+      copyButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+          copyPhoneNumber(button);
+        });
+      });
+      applyFilters();
+    }());
+  </script>
+</body>
+</html>

@@ -1,0 +1,1452 @@
+import { escapeHtml } from "./directory-page.js";
+
+const EXTERNAL_LINKS = {
+  monthlyTraining: "https://register.gcemstrainingacademy.org",
+  refresherTraining: "https://register.gcemstrainingacademy.org",
+  email: "https://login.microsoftonline.com/",
+  countyGuide:
+    "https://www.gloucestercountynj.gov/DocumentCenter/View/9131/2023-Stigma-Free-Guide?bidId=",
+  countyGuideLogo:
+    "https://www.gloucestercountynj.gov/DocumentCenter/View/18634/Copy-of-Gloucester_County_Seal_Update_v2-3-4",
+  ems1Academy: "https://www.ems1academy.com/",
+  ems1AcademyLogo:
+    "https://lms.cdn.lexipol.com/static/10792/images/sites/ems1_academy/logo.svg",
+  emsCharts: "https://zoll.emscharts.com",
+  emsChartsLogo:
+    "https://zoll.emscharts.com/account/Content/images/zoll-emsCHARTS-restricted.png",
+  emailLogo:
+    "https://www.gloucestercountynj.gov/DocumentCenter/View/16238/outlook-icon.png",
+};
+
+export function renderLandingPage({
+  origin,
+  nextImageChangeIso,
+  nextImageLabel,
+  nowIso,
+  events = [],
+  refresherEvents = [],
+  divertStatus = null,
+}) {
+  const directoryUrl = `${origin}/directory`;
+  const monthlyImageUrl = `${origin}/monthly-image`;
+  const refresherIconUrl = `${origin}/refresher-icon`;
+  const eventCards = renderEventCards(events);
+  const refresherScheduleMarkup = renderRefresherSchedule(refresherEvents);
+  const divertMarkup = renderDivertSection(divertStatus, origin);
+  const hospitalDrawerMarkup = renderHospitalDrawer();
+  const hospitalScript = renderHospitalScript(divertStatus, origin);
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gloucester County EMS</title>
+  <style>
+    :root {
+      --navy: #14365a;
+      --navy-deep: #0d2540;
+      --blue: #1a5fb4;
+      --blue-dark: #12498d;
+      --sky: #eef5ff;
+      --teal: #15807a;
+      --amber: #d39a36;
+      --paper: #ffffff;
+      --ink: #1f2a36;
+      --muted: #5e6977;
+      --line: #dbe3ee;
+      --sand: #fbf7ef;
+      --mist: #f3f7fc;
+      --shadow: 0 18px 42px rgba(13, 37, 64, 0.1);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(21,128,122,0.12), transparent 24%),
+        radial-gradient(circle at top right, rgba(211,154,54,0.15), transparent 22%),
+        linear-gradient(180deg, #fbfcfe 0%, #f4f7fb 52%, #f8faf6 100%);
+    }
+    a { color: inherit; }
+    .page {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+    .hero {
+      background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 100%);
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .hero-image {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .section {
+      margin-top: 20px;
+    }
+    .section-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .section-head {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(90deg, #fbf5ea 0%, #eef6ff 50%, #eef8f6 100%);
+    }
+    .section-head h2 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 24px;
+      letter-spacing: -0.02em;
+    }
+    .section-head p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      padding: 20px;
+    }
+    .quick-card {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+      box-shadow: 0 10px 24px rgba(13, 37, 64, 0.05);
+      overflow: hidden;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .quick-card[open] {
+      border-color: #c5d6ec;
+      box-shadow: 0 14px 28px rgba(13, 37, 64, 0.08);
+    }
+    .quick-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 30px rgba(13, 37, 64, 0.1);
+    }
+    .quick-card summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 16px 18px;
+    }
+    .quick-card summary::-webkit-details-marker {
+      display: none;
+    }
+    .quick-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .logo-wrap {
+      width: 74px;
+      height: 74px;
+      flex: 0 0 74px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #eef4ff 0%, #f8fbff 100%);
+      border: 1px solid #d8e2f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+    .logo-wrap.county {
+      background: linear-gradient(135deg, #fff4df 0%, #f9fbff 100%);
+    }
+    .logo-wrap.ems1 {
+      background: linear-gradient(135deg, #1d64c0 0%, #2f86ef 100%);
+      border-color: rgba(18, 73, 141, 0.28);
+    }
+    .logo-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .quick-copy h3 {
+      margin: 0 0 6px;
+      color: var(--navy);
+      font-size: 20px;
+      line-height: 1.14;
+    }
+    .quick-copy p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .quick-body {
+      border-top: 1px solid #e9eef5;
+      padding: 14px 18px 18px;
+    }
+    .quick-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .quick-chip {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 7px 11px;
+      background: var(--sky);
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .button {
+      display: inline-block;
+      text-decoration: none;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-weight: bold;
+      font-size: 14px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%);
+      box-shadow: 0 10px 22px rgba(26, 95, 180, 0.18);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+    .button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(26, 95, 180, 0.24);
+      filter: saturate(1.04);
+    }
+    .button.secondary {
+      background: #f4f7fb;
+      color: var(--navy);
+      border: 1px solid #d4deea;
+      box-shadow: none;
+    }
+    .button.secondary:hover {
+      box-shadow: 0 10px 22px rgba(13, 37, 64, 0.1);
+    }
+    .training-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      padding: 20px;
+    }
+    .training-card {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+      box-shadow: 0 10px 24px rgba(13, 37, 64, 0.05);
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 108px 1fr;
+      gap: 16px;
+      align-items: center;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .training-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 30px rgba(13, 37, 64, 0.1);
+    }
+    .training-icon-shell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .training-icon {
+      display: block;
+      width: 96px;
+      height: 96px;
+      border-radius: 23px;
+      object-fit: cover;
+      background: linear-gradient(180deg, #edf3fb 0%, #dfeaf8 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.68),
+        0 14px 24px rgba(13, 37, 64, 0.14);
+      border: 1px solid rgba(20,54,90,0.08);
+    }
+    .training-body {
+      min-width: 0;
+    }
+    .training-body h3 {
+      margin: 0 0 6px;
+      color: var(--navy);
+      font-size: 21px;
+    }
+    .training-body p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    .training-details {
+      margin-top: 14px;
+      border: 0;
+      background: transparent;
+      overflow: hidden;
+    }
+    .training-details summary {
+      cursor: pointer;
+      list-style: none;
+      padding: 11px 14px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 10px 22px rgba(26, 95, 180, 0.18);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .training-details summary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(26, 95, 180, 0.24);
+    }
+    .training-details summary::-webkit-details-marker {
+      display: none;
+    }
+    .training-details-arrow {
+      font-size: 16px;
+      line-height: 1;
+      transition: transform 0.16s ease;
+    }
+    .training-details[open] .training-details-arrow {
+      transform: rotate(180deg);
+    }
+    .training-details-body {
+      padding: 12px 0 0;
+      display: grid;
+      gap: 10px;
+    }
+    .training-date-card {
+      border: 1px solid #dbe4ef;
+      border-radius: 14px;
+      background: #fff;
+      padding: 12px;
+    }
+    .training-date-card h4 {
+      margin: 0 0 6px;
+      color: var(--navy);
+      font-size: 15px;
+      line-height: 1.3;
+    }
+    .training-date-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .training-card.refresher {
+      background:
+        radial-gradient(circle at top right, rgba(211,154,54,0.16), transparent 28%),
+        linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    }
+    .events-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 18px;
+    }
+    .event-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+      box-shadow: 0 8px 18px rgba(13, 37, 64, 0.04);
+      overflow: hidden;
+    }
+    .event-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .event-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 32px rgba(13, 37, 64, 0.1);
+    }
+    .event-card[open] {
+      border-color: #c8d9ee;
+      box-shadow: 0 12px 24px rgba(13, 37, 64, 0.08);
+    }
+    .event-card summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 12px 14px;
+    }
+    .event-card summary::-webkit-details-marker {
+      display: none;
+    }
+    .event-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .event-tag {
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: #eaf2ff;
+      color: var(--navy);
+      font-size: 11px;
+      font-weight: bold;
+    }
+    .event-tag.cancelled {
+      background: #fde9e9;
+      color: #b94141;
+    }
+    .event-card h3 {
+      margin: 0 0 8px;
+      color: var(--navy);
+      font-size: 17px;
+      line-height: 1.22;
+    }
+    .event-inline {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .event-inline strong {
+      color: var(--ink);
+    }
+    .event-body {
+      border-top: 1px solid #e8eef6;
+      padding: 12px 14px 14px;
+    }
+    .event-line {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .event-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .status-shell {
+      padding: 18px;
+    }
+    .status-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 9px 13px;
+      background: #edf4ff;
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .status-chip.alert {
+      background: #fff1e8;
+      color: #9b4d00;
+    }
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .status-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+      box-shadow: 0 8px 18px rgba(13, 37, 64, 0.04);
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .status-card.normal {
+      border-color: #bfe8c8;
+      background: linear-gradient(180deg, #f8fff9 0%, #ffffff 100%);
+    }
+    .status-card.critical {
+      border-color: #f1c1c1;
+      background: linear-gradient(180deg, #fff8f8 0%, #fffdfd 100%);
+    }
+    .status-card.warning {
+      border-color: #f3d6b0;
+      background: linear-gradient(180deg, #fffaf3 0%, #fffefd 100%);
+    }
+    .status-tone {
+      display: inline-flex;
+      align-items: center;
+      margin-bottom: 8px;
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: #e8effa;
+      color: var(--navy);
+    }
+    .status-card.critical .status-tone {
+      background: #fce2e2;
+      color: #a12626;
+    }
+    .status-card.warning .status-tone {
+      background: #fdebd2;
+      color: #9b5b10;
+    }
+    .status-card.normal .status-tone {
+      background: #27c05d;
+      color: #fff;
+    }
+    .status-card h3 {
+      margin: 0 0 6px;
+      color: var(--navy);
+      font-size: 16px;
+      line-height: 1.28;
+    }
+    .status-logo {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #ffffff 0%, #f6f9fd 100%);
+      border: 1px solid #d9e4f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      overflow: hidden;
+    }
+    .status-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .status-copy {
+      min-width: 0;
+    }
+    .status-line {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .status-line strong {
+      color: var(--ink);
+    }
+    .status-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .status-panel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .status-search {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid #d6dfeb;
+      font: inherit;
+      color: var(--ink);
+      background: #fff;
+    }
+    .status-sort {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid #d6dfeb;
+      font: inherit;
+      color: var(--ink);
+      background: #fff;
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(13, 37, 64, 0.42);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      z-index: 50;
+    }
+    .overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100vh;
+      width: min(460px, 100vw);
+      background: #fff;
+      box-shadow: -18px 0 38px rgba(13, 37, 64, 0.18);
+      transform: translateX(100%);
+      transition: transform 0.22s ease;
+      z-index: 51;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer.open {
+      transform: translateX(0);
+    }
+    .drawer-head {
+      padding: 18px;
+      background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 100%);
+      color: #fff;
+    }
+    .drawer-head-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .drawer-head h2 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+    .drawer-head p {
+      margin: 0;
+      color: rgba(255,255,255,0.86);
+      line-height: 1.55;
+    }
+    .close {
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 22px;
+      line-height: 1;
+    }
+    .drawer-body {
+      padding: 18px;
+      overflow: auto;
+      display: grid;
+      gap: 16px;
+    }
+    .drawer-card {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+    }
+    .drawer-card h3 {
+      margin: 0 0 10px;
+      color: var(--navy);
+      font-size: 18px;
+    }
+    .drawer-details {
+      display: grid;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .drawer-details strong {
+      color: var(--ink);
+    }
+    .drawer-photo {
+      display: block;
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(20,54,90,0.9), rgba(26,95,180,0.78));
+    }
+    .drawer-list {
+      display: grid;
+      gap: 12px;
+    }
+    .drawer-list-item {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px;
+      background: #fff;
+    }
+    .drawer-list-item h4 {
+      margin: 0 0 6px;
+      color: var(--navy);
+      font-size: 15px;
+    }
+    .drawer-list-item p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .directory-frame {
+      padding: 20px;
+    }
+    .directory-frame iframe {
+      width: 100%;
+      height: 880px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #f8fbff;
+    }
+    @media (max-width: 1120px) {
+      .quick-grid,
+      .events-grid,
+      .status-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .training-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .page { padding: 10px; }
+      .quick-grid,
+      .training-grid,
+      .events-grid,
+      .directory-frame { padding: 16px; }
+      .quick-grid,
+      .events-grid {
+        grid-template-columns: 1fr;
+      }
+      .status-grid {
+        grid-template-columns: 1fr;
+      }
+      .status-card {
+        grid-template-columns: 60px 1fr;
+        gap: 12px;
+      }
+      .status-logo {
+        width: 60px;
+        height: 60px;
+        border-radius: 16px;
+      }
+      .drawer {
+        width: 100vw;
+      }
+      .quick-top {
+        align-items: flex-start;
+      }
+      .directory-frame iframe {
+        height: 1120px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <img class="hero-image" src="https://www.gc-ems.com/images/main.png" alt="Gloucester County EMS header" />
+    </section>
+
+    <section class="section">
+      <div class="section-card">
+        <div class="section-head">
+          <h2>Quick Access</h2>
+          <p>Open common systems and reference materials without digging through multiple menus.</p>
+        </div>
+        <div class="quick-grid">
+          <details class="quick-card">
+            <summary>
+              <div class="quick-top">
+                <div class="logo-wrap county">
+                  <img src="${EXTERNAL_LINKS.countyGuideLogo}" alt="County seal" />
+                </div>
+                <div class="quick-copy">
+                  <h3>Mental Health and Substance Abuse Guide</h3>
+                  <p>County reference material for crisis support, behavioral health, and substance abuse resources.</p>
+                </div>
+              </div>
+            </summary>
+            <div class="quick-body">
+              <div class="quick-meta">
+                <span class="quick-chip">County Resource Guide</span>
+                <span class="quick-chip">Reference PDF</span>
+              </div>
+              <div class="button-row">
+                <a class="button" href="${EXTERNAL_LINKS.countyGuide}" target="_blank" rel="noopener">Open Guide</a>
+              </div>
+            </div>
+          </details>
+
+          <details class="quick-card">
+            <summary>
+              <div class="quick-top">
+                <div class="logo-wrap ems1">
+                  <img src="${EXTERNAL_LINKS.ems1AcademyLogo}" alt="EMS1 Academy logo" />
+                </div>
+                <div class="quick-copy">
+                  <h3>EMS1 Academy</h3>
+                  <p>Coursework, assignments, and continuing education content for academy and crew training.</p>
+                </div>
+              </div>
+            </summary>
+            <div class="quick-body">
+              <div class="quick-meta">
+                <span class="quick-chip">Education Platform</span>
+                <span class="quick-chip">Continuing Education</span>
+              </div>
+              <div class="button-row">
+                <a class="button" href="${EXTERNAL_LINKS.ems1Academy}" target="_blank" rel="noopener">Open EMS1 Academy</a>
+              </div>
+            </div>
+          </details>
+
+          <details class="quick-card">
+            <summary>
+              <div class="quick-top">
+                <div class="logo-wrap">
+                  <img src="${EXTERNAL_LINKS.emsChartsLogo}" alt="EMS Charts logo" />
+                </div>
+                <div class="quick-copy">
+                  <h3>EMS Charts</h3>
+                  <p>Documentation, chart review, and reporting access for daily patient care workflows.</p>
+                </div>
+              </div>
+            </summary>
+            <div class="quick-body">
+              <div class="quick-meta">
+                <span class="quick-chip">Charting</span>
+                <span class="quick-chip">Reporting</span>
+              </div>
+              <div class="button-row">
+                <a class="button" href="${EXTERNAL_LINKS.emsCharts}" target="_blank" rel="noopener">Open EMS Charts</a>
+              </div>
+            </div>
+          </details>
+
+          <details class="quick-card">
+            <summary>
+              <div class="quick-top">
+                <div class="logo-wrap">
+                  <img src="${EXTERNAL_LINKS.emailLogo}" alt="County Email logo" />
+                </div>
+                <div class="quick-copy">
+                  <h3>County Email</h3>
+                  <p>Direct access to Microsoft sign-in for county email, notices, and routine follow-up.</p>
+                </div>
+              </div>
+            </summary>
+            <div class="quick-body">
+              <div class="quick-meta">
+                <span class="quick-chip">Microsoft 365</span>
+                <span class="quick-chip">County Communications</span>
+              </div>
+              <div class="button-row">
+                <a class="button" href="${EXTERNAL_LINKS.email}" target="_blank" rel="noopener">Open Email</a>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-card">
+        <div class="section-head">
+          <h2>Training</h2>
+          <p>Compact app-style shortcuts for the current monthly class cycle and EMT refresher registration.</p>
+        </div>
+        <div class="training-grid">
+          <div class="training-card">
+            <div class="training-icon-shell">
+              <img class="training-icon" src="${monthlyImageUrl}" alt="Current monthly class image" />
+            </div>
+            <div class="training-body">
+              <h3>Monthly Class</h3>
+              <p>The current monthly class image updates automatically while the active registration page stays one tap away.</p>
+              <div class="button-row" style="margin-top:16px;">
+                <a class="button" href="${EXTERNAL_LINKS.monthlyTraining}" target="_blank" rel="noopener">Open Monthly Registration</a>
+              </div>
+            </div>
+          </div>
+          <div class="training-card refresher">
+            <div class="training-icon-shell">
+              <img class="training-icon" src="${refresherIconUrl}" alt="EMT refresher icon" />
+            </div>
+            <div class="training-body">
+              <h3>EMT Refresher</h3>
+              <p>Registration stays one tap away, and the upcoming refresher sessions are pulled directly from the live events calendar.</p>
+              <div class="button-row" style="margin-top:16px;">
+                <a class="button" href="${EXTERNAL_LINKS.refresherTraining}" target="_blank" rel="noopener">Register for Refresher</a>
+              </div>
+              ${refresherScheduleMarkup}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-card">
+        <div class="section-head">
+          <h2>Upcoming Events</h2>
+          <p>Compact cards keep the schedule readable up front, with expandable details when crews need more context.</p>
+        </div>
+        <div class="events-grid">
+          ${eventCards}
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-card">
+        <div class="section-head">
+          <h2>Hospital Status</h2>
+          <p>Live regional divert information is pulled from the NJ emergency department status feed and condensed into an at-a-glance operational view.</p>
+        </div>
+        ${divertMarkup}
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-card">
+        <div class="section-head">
+          <h2>Station Directory</h2>
+          <p>Search by station, town, unit, staff, or phone number. Detail views open inside the directory, while map actions launch directly.</p>
+        </div>
+        <div class="directory-frame">
+          <iframe src="${directoryUrl}" title="GCEMS interactive directory"></iframe>
+        </div>
+      </div>
+    </section>
+  </div>
+  ${hospitalDrawerMarkup}
+  ${hospitalScript}
+</body>
+</html>`;
+}
+
+function renderEventCards(events) {
+  if (!events.length) {
+    return `<div class="event-card" style="grid-column: 1 / -1;">
+      <summary style="display:block;padding:14px;">
+        <div class="event-meta"><span class="event-tag">Schedule loading</span></div>
+        <h3>Upcoming events will appear here</h3>
+        <p class="event-inline">The schedule is waiting on the latest calendar refresh.</p>
+      </summary>
+    </div>`;
+  }
+
+  return events
+    .map((event) => {
+      const statusTag = event.cancelled
+        ? `<span class="event-tag cancelled">Cancelled</span>`
+        : `<span class="event-tag">${escapeHtml(event.kind)}</span>`;
+      const mapLink = event.location
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`
+        : "";
+      const registrationAction = event.registrationUrl
+        ? `<a class="button" href="${event.registrationUrl}" target="_blank" rel="noopener">Open Registration</a>`
+        : "";
+
+      return `<details class="event-card">
+        <summary>
+          <div class="event-meta">
+            <span class="event-tag">${escapeHtml(event.dateLabel)}</span>
+            ${statusTag}
+          </div>
+          <h3>${escapeHtml(event.title)}</h3>
+          <p class="event-inline">
+            <span><strong>${escapeHtml(event.timeLabel)}</strong></span>
+            <span>${escapeHtml(event.location || "Location not listed")}</span>
+          </p>
+        </summary>
+        <div class="event-body">
+          <p class="event-line">${escapeHtml(event.descriptionPreview)}</p>
+          <div class="event-actions">
+            ${registrationAction}
+            ${
+              mapLink
+                ? `<a class="button secondary" href="${mapLink}" target="_blank" rel="noopener">Open Map</a>`
+                : ""
+            }
+          </div>
+        </div>
+      </details>`;
+    })
+    .join("");
+}
+
+export function renderHospitalStatusPage({ origin, nowIso, divertStatus = null }) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GCEMS Hospital Status</title>
+  <style>
+    :root {
+      --navy: #14365a;
+      --navy-deep: #0d2540;
+      --blue: #1a5fb4;
+      --blue-dark: #12498d;
+      --paper: #ffffff;
+      --ink: #1f2a36;
+      --muted: #5e6977;
+      --line: #dbe3ee;
+      --shadow: 0 18px 42px rgba(13, 37, 64, 0.1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(21,128,122,0.12), transparent 24%),
+        radial-gradient(circle at top right, rgba(211,154,54,0.15), transparent 22%),
+        linear-gradient(180deg, #fbfcfe 0%, #f4f7fb 52%, #f8faf6 100%);
+      overflow: hidden;
+    }
+    .page {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+    .section-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .section-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(90deg, #fbf5ea 0%, #eef6ff 50%, #eef8f6 100%);
+    }
+    .section-head h1 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 28px;
+      letter-spacing: -0.02em;
+    }
+    .section-head p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    ${renderHospitalStyles()}
+    @media (max-width: 760px) {
+      .page { padding: 10px; }
+      .drawer { width: 100vw; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="section-card">
+      <div class="section-head">
+        <h1>Hospital Status</h1>
+        <p>Live NJ divert status for the primary destination hospitals used by Gloucester County crews.</p>
+      </div>
+      ${renderDivertSection(divertStatus, origin, { standalone: true })}
+    </section>
+  </div>
+</body>
+</html>`;
+}
+
+function renderRefresherSchedule(refresherEvents) {
+  if (!refresherEvents.length) {
+    return `<details class="training-details">
+      <summary><span>Upcoming refresher dates</span><span class="training-details-arrow" aria-hidden="true">▾</span></summary>
+      <div class="training-details-body">
+        <div class="training-date-card">
+          <h4>No upcoming refresher dates in the live calendar</h4>
+          <p>The schedule will populate automatically as future refresher sessions are added to the events feed.</p>
+        </div>
+      </div>
+    </details>`;
+  }
+
+  return `<details class="training-details">
+    <summary><span>Upcoming refresher dates</span><span class="training-details-arrow" aria-hidden="true">▾</span></summary>
+    <div class="training-details-body">
+      ${refresherEvents
+        .map(
+          (event) => `<div class="training-date-card">
+            <h4>${escapeHtml(event.title)}</h4>
+            <p>${escapeHtml(event.dateLabel)} · ${escapeHtml(event.timeLabel)}</p>
+            <p>${escapeHtml(event.location || "Gloucester County EMS")}</p>
+          </div>`,
+        )
+        .join("")}
+    </div>
+  </details>`;
+}
+
+function renderDivertSection(divertStatus, origin, options = {}) {
+  const isStandalone = Boolean(options.standalone);
+
+  if (!divertStatus) {
+    return `<div class="status-shell ${isStandalone ? "standalone" : ""}">
+      <div class="status-summary ${isStandalone ? "minimal" : ""}">
+        <span class="status-chip">Hospital status unavailable</span>
+      </div>
+      <div class="status-grid ${isStandalone ? "wallboard" : ""}">
+        <article class="status-card ${isStandalone ? "wallboard" : ""}">
+          <div class="status-tone">Feed</div>
+          <h3>Regional status is temporarily unavailable</h3>
+          <p class="status-line">The worker could not reach the NJ divert feed on this refresh.</p>
+        </article>
+      </div>
+    </div>`;
+  }
+
+  return `<div class="status-shell ${isStandalone ? "standalone" : ""}">
+    <div class="status-summary ${isStandalone ? "minimal" : ""}">
+      <span class="status-chip">Updated ${escapeHtml(divertStatus.updatedLabel)}</span>
+      ${
+        isStandalone
+          ? `<span class="status-chip ${divertStatus.alertCount ? "alert" : ""}">${escapeHtml(
+              String(divertStatus.alertCount),
+            )} divert</span>`
+          : `<span class="status-chip">${escapeHtml(String(divertStatus.facilityCount))} tracked hospitals</span>
+      <span class="status-chip ${divertStatus.alertCount ? "alert" : ""}">${escapeHtml(
+        String(divertStatus.alertCount),
+      )} active alerts</span>
+      <span class="status-chip">${escapeHtml(String(divertStatus.normalCount))} normal</span>`
+      }
+    </div>
+    ${
+      isStandalone
+        ? ""
+        : `<div class="status-panel-actions">
+      <a class="button secondary" href="${origin}/hospital-status" target="_blank" rel="noopener">Open Hospital Board</a>
+      <button class="button" type="button" id="openAllHospitals">All Hospitals</button>
+    </div>`
+    }
+    <div class="status-grid ${isStandalone ? "wallboard" : ""}">${renderHospitalCards(divertStatus.items, origin, {
+      standalone: isStandalone,
+    })}</div>
+  </div>`;
+}
+
+function renderHospitalCards(items, origin, options = {}) {
+  const isStandalone = Boolean(options.standalone);
+  return items
+    .map((item) => {
+      const toneLabel =
+        item.tone === "critical" ? "Divert" : item.tone === "warning" ? "Advisory" : "Normal";
+      const iconUrl = item.brand ? `${origin}/hospital-icon/${encodeURIComponent(item.brand)}` : "";
+      const logoMarkup = iconUrl
+        ? `<div class="status-logo"><img src="${iconUrl}" alt="${escapeHtml(item.facility)} logo" /></div>`
+        : `<div class="status-logo" aria-hidden="true"></div>`;
+
+      if (isStandalone) {
+        return `<article class="status-card wallboard ${escapeHtml(item.tone)}">
+          ${logoMarkup}
+          <div class="status-copy">
+            <div class="status-tone">${escapeHtml(toneLabel)}</div>
+            <h3>${escapeHtml(item.facility)}</h3>
+            <p class="status-line wallboard-status">${escapeHtml(item.statusLabel)}</p>
+            <p class="status-line wallboard-reason">${escapeHtml(item.detail)}</p>
+          </div>
+        </article>`;
+      }
+
+      return `<article class="status-card ${escapeHtml(item.tone)}">
+        ${logoMarkup}
+        <div class="status-copy">
+          <div class="status-tone">${escapeHtml(toneLabel)}</div>
+          <h3>${escapeHtml(item.facility)}</h3>
+          <p class="status-line status-line-meta">${escapeHtml(item.county)} County</p>
+          <p class="status-line status-line-status">${escapeHtml(item.statusLabel)}</p>
+          <p class="status-line status-line-detail">${escapeHtml(item.detail)}</p>
+          <div class="status-actions">
+            <button class="button" type="button" data-hospital-id="${escapeHtml(String(item.id))}">Open Details</button>
+            <a class="button secondary" href="${renderMapHref(item.erQuery || item.mapQuery)}" target="_blank" rel="noopener">Map</a>
+          </div>
+        </div>
+      </article>`;
+    })
+    .join("");
+}
+
+function renderHospitalDrawer() {
+  return `<div class="overlay" id="hospitalOverlay"></div>
+  <aside class="drawer" id="hospitalDrawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div class="drawer-head-top">
+        <div>
+          <h2 id="hospitalDrawerTitle">Hospital Status</h2>
+          <p id="hospitalDrawerSubtitle"></p>
+        </div>
+        <button class="close" id="hospitalDrawerClose" aria-label="Close hospital details">×</button>
+      </div>
+    </div>
+    <div class="drawer-body" id="hospitalDrawerBody"></div>
+  </aside>`;
+}
+
+function renderHospitalScript(divertStatus, origin) {
+  const payload = JSON.stringify(divertStatus || { items: [], allItems: [] });
+  return `<script>
+    const hospitalData = ${payload};
+    const hospitalOrigin = ${JSON.stringify(origin)};
+    const streetViewBaseUrl = ${JSON.stringify(`${origin}/streetview`)};
+    const overlayEl = document.getElementById('hospitalOverlay');
+    const drawerEl = document.getElementById('hospitalDrawer');
+    const drawerTitleEl = document.getElementById('hospitalDrawerTitle');
+    const drawerSubtitleEl = document.getElementById('hospitalDrawerSubtitle');
+    const drawerBodyEl = document.getElementById('hospitalDrawerBody');
+    const closeEl = document.getElementById('hospitalDrawerClose');
+    const openAllEl = document.getElementById('openAllHospitals');
+
+    function mapHref(query) {
+      const encoded = encodeURIComponent(query);
+      const ua = navigator.userAgent || '';
+      if (/iPhone|iPad|iPod/i.test(ua)) return 'https://maps.apple.com/?q=' + encoded;
+      if (/Android/i.test(ua)) return 'geo:0,0?q=' + encoded;
+      return 'https://www.google.com/maps/search/?api=1&query=' + encoded;
+    }
+
+    function streetViewHref(query) {
+      return streetViewBaseUrl + '?address=' + encodeURIComponent(query);
+    }
+
+    function openDrawer() {
+      if (!overlayEl || !drawerEl) return;
+      overlayEl.classList.add('open');
+      drawerEl.classList.add('open');
+      drawerEl.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeDrawer() {
+      if (!overlayEl || !drawerEl) return;
+      overlayEl.classList.remove('open');
+      drawerEl.classList.remove('open');
+      drawerEl.setAttribute('aria-hidden', 'true');
+    }
+
+    function renderHospitalDetail(item) {
+      drawerTitleEl.textContent = item.facility;
+      drawerSubtitleEl.textContent = item.county + ' County';
+      drawerBodyEl.innerHTML =
+        '<div class="drawer-card"><img class="drawer-photo" src="' + streetViewHref(item.erQuery || item.mapQuery) + '" alt="' + escapeHtmlJs(item.facility) + ' emergency entrance street view" loading="lazy" /></div>' +
+        '<div class="drawer-card">' +
+          '<h3>Current Status</h3>' +
+          '<div class="drawer-details">' +
+            '<div><strong>Status:</strong> ' + escapeHtmlJs(item.statusLabel) + '</div>' +
+            '<div><strong>County:</strong> ' + escapeHtmlJs(item.county) + '</div>' +
+            '<div><strong>Notes:</strong> ' + escapeHtmlJs(item.detail) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="drawer-card">' +
+          '<h3>Actions</h3>' +
+          '<div class="status-actions">' +
+            '<a class="button secondary" href="' + mapHref(item.erQuery || item.mapQuery) + '" target="_blank" rel="noopener">Open Map</a>' +
+            '<a class="button secondary" href="https://njdivert.juvare.com" target="_blank" rel="noopener">Open Juvare</a>' +
+          '</div>' +
+        '</div>';
+      openDrawer();
+    }
+
+    function renderFullFeed() {
+      drawerTitleEl.textContent = 'Full Juvare Feed';
+      drawerSubtitleEl.textContent = (hospitalData.allCount || hospitalData.allItems.length || 0) + ' hospitals available';
+      drawerBodyEl.innerHTML =
+        '<div class="drawer-card">' +
+          '<input class="status-search" id="hospitalFeedSearch" type="search" placeholder="Search hospital, county, status, or notes" />' +
+          '<div style="height:10px"></div>' +
+          '<select class="status-sort" id="hospitalFeedSort">' +
+            '<option value="tone">Sort by status</option>' +
+            '<option value="facility">Sort by hospital</option>' +
+            '<option value="county">Sort by county</option>' +
+          '</select>' +
+        '</div>' +
+        '<div class="drawer-list" id="hospitalFeedList"></div>';
+
+      const searchEl = document.getElementById('hospitalFeedSearch');
+      const sortEl = document.getElementById('hospitalFeedSort');
+      const listEl = document.getElementById('hospitalFeedList');
+
+      function renderList() {
+        const query = (searchEl.value || '').trim().toLowerCase();
+        const sortBy = sortEl.value;
+        const items = hospitalData.allItems
+          .filter((item) => {
+            const haystack = [item.facility, item.county, item.statusLabel, item.detail].join(' ').toLowerCase();
+            return !query || haystack.includes(query);
+          })
+          .slice()
+          .sort((left, right) => {
+            if (sortBy === 'facility') return left.facility.localeCompare(right.facility);
+            if (sortBy === 'county') return left.county.localeCompare(right.county) || left.facility.localeCompare(right.facility);
+            return left.toneRank - right.toneRank || left.county.localeCompare(right.county) || left.facility.localeCompare(right.facility);
+          });
+
+        listEl.innerHTML = items.map((item) => {
+          const toneLabel = item.tone === 'critical' ? 'Divert' : item.tone === 'warning' ? 'Advisory' : 'Normal';
+          return '<div class="drawer-list-item">' +
+            '<div class="status-tone ' + (item.tone === 'normal' ? 'normal' : '') + '">' + toneLabel + '</div>' +
+            '<h4>' + escapeHtmlJs(item.facility) + '</h4>' +
+            '<p>' + escapeHtmlJs(item.county) + ' County · ' + escapeHtmlJs(item.statusLabel) + '</p>' +
+            '<p>' + escapeHtmlJs(item.detail) + '</p>' +
+            '<div class="status-actions">' +
+              '<button class="button" type="button" data-full-hospital-id="' + escapeHtmlJs(String(item.id)) + '">Open Details</button>' +
+              '<a class="button secondary" href="' + mapHref(item.erQuery || item.mapQuery) + '" target="_blank" rel="noopener">Map</a>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      searchEl.addEventListener('input', renderList);
+      sortEl.addEventListener('change', renderList);
+      listEl.addEventListener('click', (event) => {
+        const button = event.target.closest('button[data-full-hospital-id]');
+        if (!button) return;
+        const item = hospitalData.allItems.find((entry) => String(entry.id) === button.getAttribute('data-full-hospital-id'));
+        if (item) renderHospitalDetail(item);
+      });
+
+      renderList();
+      openDrawer();
+    }
+
+    function escapeHtmlJs(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;');
+    }
+
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-hospital-id]');
+      if (button) {
+        const item = hospitalData.items.find((entry) => String(entry.id) === button.getAttribute('data-hospital-id'));
+        if (item) renderHospitalDetail(item);
+        return;
+      }
+      if (openAllEl && event.target === openAllEl) {
+        renderFullFeed();
+      }
+    });
+
+    if (overlayEl) overlayEl.addEventListener('click', closeDrawer);
+    if (closeEl) closeEl.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeDrawer();
+    });
+  </script>`;
+}
+
+function renderHospitalStyles() {
+  return `
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-weight: bold;
+      font-size: 14px;
+      color: #fff;
+      border: 0;
+      cursor: pointer;
+      background: linear-gradient(135deg, #1a5fb4 0%, #12498d 100%);
+      box-shadow: 0 10px 22px rgba(26, 95, 180, 0.18);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+    .button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(26, 95, 180, 0.24);
+      filter: saturate(1.04);
+    }
+    .button.secondary {
+      background: #f4f7fb;
+      color: #14365a;
+      border: 1px solid #d4deea;
+      box-shadow: none;
+    }
+    .button.secondary:hover {
+      box-shadow: 0 10px 22px rgba(13, 37, 64, 0.1);
+    }
+    .status-shell { padding: 18px; }
+    .status-shell.standalone { padding: 12px; }
+    .status-summary, .status-panel-actions { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+    .status-summary.minimal { margin-bottom: 10px; }
+    .status-panel-actions.hidden { display:none; }
+    .status-chip { display:inline-flex; align-items:center; border-radius:999px; padding:9px 13px; background:#edf4ff; color:#14365a; font-size:12px; font-weight:bold; }
+    .status-chip.alert { background:#fff1e8; color:#9b4d00; }
+    .status-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .status-grid.wallboard { grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+    .status-card { border:1px solid #dbe3ee; border-radius:16px; background:linear-gradient(180deg,#ffffff 0%,#fbfcff 100%); box-shadow:0 8px 18px rgba(13,37,64,0.04); padding:12px; display:grid; grid-template-columns:60px 1fr; gap:12px; align-items:start; }
+    .status-card.wallboard { min-height:174px; padding:14px; grid-template-columns:72px 1fr; gap:12px; align-content:start; }
+    .status-card.normal { border-color:#bfe8c8; background:linear-gradient(180deg,#f8fff9 0%,#ffffff 100%); }
+    .status-card.critical { border-color:#f1c1c1; background:linear-gradient(180deg,#fff8f8 0%,#fffdfd 100%); }
+    .status-card.warning { border-color:#f3d6b0; background:linear-gradient(180deg,#fffaf3 0%,#fffefd 100%); }
+    .status-tone { display:inline-flex; align-items:center; margin-bottom:8px; border-radius:999px; padding:5px 9px; font-size:11px; font-weight:bold; letter-spacing:0.04em; text-transform:uppercase; background:#e8effa; color:#14365a; }
+    .status-card.critical .status-tone { background:#fce2e2; color:#a12626; }
+    .status-card.warning .status-tone { background:#fdebd2; color:#9b5b10; }
+    .status-card.normal .status-tone { background:#27c05d; color:#fff; }
+    .status-logo { width:60px; height:60px; border-radius:16px; background:linear-gradient(180deg,#ffffff 0%,#f6f9fd 100%); border:1px solid #d9e4f0; display:flex; align-items:center; justify-content:center; padding:7px; overflow:hidden; }
+    .status-card.wallboard .status-logo { width:72px; height:72px; border-radius:18px; padding:8px; }
+    .status-logo img { width:100%; height:100%; object-fit:contain; display:block; }
+    .status-copy { min-width:0; }
+    .status-card h3 { margin:0 0 4px; color:#14365a; font-size:15px; line-height:1.2; }
+    .status-card.wallboard h3 { font-size:21px; margin:0 0 8px; line-height:1.08; letter-spacing:-0.03em; min-height:68px; }
+    .status-line { margin:0; color:#5e6977; font-size:12px; line-height:1.38; }
+    .status-line-meta { font-weight:700; color:#3e5167; }
+    .status-line-status { margin-top:2px; font-weight:700; color:#14365a; }
+    .status-line-detail { margin-top:2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .status-line.wallboard-status { font-size:14px; font-weight:800; color:#14365a; line-height:1.25; margin-bottom:4px; }
+    .status-line.wallboard-reason { font-size:13px; line-height:1.35; min-height:36px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .status-line strong { color:#1f2a36; }
+    .status-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    .overlay { position:fixed; inset:0; background:rgba(13,37,64,0.42); opacity:0; pointer-events:none; transition:opacity 0.18s ease; z-index:50; }
+    .overlay.open { opacity:1; pointer-events:auto; }
+    .drawer { position:fixed; top:0; right:0; height:100vh; width:min(460px,100vw); background:#fff; box-shadow:-18px 0 38px rgba(13,37,64,0.18); transform:translateX(100%); transition:transform 0.22s ease; z-index:51; display:flex; flex-direction:column; }
+    .drawer.open { transform:translateX(0); }
+    .drawer-head { padding:18px; background:linear-gradient(135deg,#0d2540 0%,#14365a 100%); color:#fff; }
+    .drawer-head-top { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+    .drawer-head h2 { margin:0 0 8px; font-size:26px; line-height:1.05; letter-spacing:-0.02em; }
+    .drawer-head p { margin:0; color:rgba(255,255,255,0.86); line-height:1.55; }
+    .close { border:1px solid rgba(255,255,255,0.22); background:rgba(255,255,255,0.12); color:#fff; width:42px; height:42px; border-radius:12px; cursor:pointer; font-size:22px; line-height:1; }
+    .drawer-body { padding:18px; overflow:auto; display:grid; gap:16px; }
+    .drawer-card { border:1px solid #dbe3ee; border-radius:18px; padding:16px; background:linear-gradient(180deg,#ffffff 0%,#fbfcff 100%); }
+    .drawer-card h3 { margin:0 0 10px; color:#14365a; font-size:18px; }
+    .drawer-details { display:grid; gap:10px; color:#5e6977; font-size:14px; line-height:1.55; }
+    .drawer-details strong { color:#1f2a36; }
+    .drawer-photo { display:block; width:100%; height:220px; object-fit:cover; border-radius:16px; background:linear-gradient(135deg,rgba(20,54,90,0.9),rgba(26,95,180,0.78)); }
+    .status-search, .status-sort { width:100%; padding:12px 14px; border-radius:14px; border:1px solid #d6dfeb; font:inherit; color:#1f2a36; background:#fff; }
+    .drawer-list { display:grid; gap:12px; }
+    .drawer-list-item { border:1px solid #dbe3ee; border-radius:16px; padding:12px; background:#fff; }
+    .drawer-list-item h4 { margin:0 0 6px; color:#14365a; font-size:15px; }
+    .drawer-list-item p { margin:0; color:#5e6977; font-size:13px; line-height:1.5; }
+    @media (max-width:1320px) { .status-grid.wallboard { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media (max-width:1120px) { .status-grid { grid-template-columns:1fr 1fr; } }
+    @media (max-width:760px) { .status-grid, .status-grid.wallboard { grid-template-columns:1fr; } .status-card { grid-template-columns:60px 1fr; gap:12px; } .status-logo { width:60px; height:60px; border-radius:16px; } .status-card.wallboard { min-height:unset; } .status-card.wallboard h3 { font-size:18px; min-height:unset; } }
+  `;
+}
+
+function renderMapHref(query) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
