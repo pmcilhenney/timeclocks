@@ -1118,9 +1118,9 @@ function renderHospitalCards(items, origin, options = {}) {
           <div class="status-copy">
             <div class="status-tone">${escapeHtml(toneLabel)}</div>
             <h3>${escapeHtml(item.facility)}</h3>
+            <p class="status-line wallboard-status">${escapeHtml(item.statusLabel)}</p>
             <p class="status-line wallboard-reason">${escapeHtml(item.detail)}</p>
           </div>
-          <img class="status-photo" src="${streetViewUrl}" alt="${escapeHtml(item.facility)} street view" loading="lazy" />
         </article>`;
       }
 
@@ -1344,7 +1344,7 @@ function renderHospitalStyles() {
     .status-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
     .status-grid.wallboard { grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
     .status-card { border:1px solid #dbe3ee; border-radius:16px; background:linear-gradient(180deg,#ffffff 0%,#fbfcff 100%); box-shadow:0 8px 18px rgba(13,37,64,0.04); padding:14px; display:grid; grid-template-columns:72px 1fr; gap:14px; align-items:start; }
-    .status-card.wallboard { padding:10px; grid-template-columns:56px 1fr; gap:10px; align-content:start; }
+    .status-card.wallboard { min-height:174px; padding:14px; grid-template-columns:72px 1fr; gap:12px; align-content:start; }
     .status-card.normal { border-color:#bfe8c8; background:linear-gradient(180deg,#f8fff9 0%,#ffffff 100%); }
     .status-card.critical { border-color:#f1c1c1; background:linear-gradient(180deg,#fff8f8 0%,#fffdfd 100%); }
     .status-card.warning { border-color:#f3d6b0; background:linear-gradient(180deg,#fffaf3 0%,#fffefd 100%); }
@@ -1353,16 +1353,16 @@ function renderHospitalStyles() {
     .status-card.warning .status-tone { background:#fdebd2; color:#9b5b10; }
     .status-card.normal .status-tone { background:#27c05d; color:#fff; }
     .status-logo { width:72px; height:72px; border-radius:18px; background:linear-gradient(180deg,#ffffff 0%,#f6f9fd 100%); border:1px solid #d9e4f0; display:flex; align-items:center; justify-content:center; padding:8px; overflow:hidden; }
-    .status-card.wallboard .status-logo { width:56px; height:56px; border-radius:15px; padding:6px; }
+    .status-card.wallboard .status-logo { width:72px; height:72px; border-radius:18px; padding:8px; }
     .status-logo img { width:100%; height:100%; object-fit:contain; display:block; }
     .status-copy { min-width:0; }
     .status-card h3 { margin:0 0 6px; color:#14365a; font-size:16px; line-height:1.28; }
-    .status-card.wallboard h3 { font-size:14px; margin:0 0 4px; min-height:34px; }
+    .status-card.wallboard h3 { font-size:21px; margin:0 0 8px; line-height:1.08; letter-spacing:-0.03em; min-height:68px; }
     .status-line { margin:0; color:#5e6977; font-size:13px; line-height:1.5; }
-    .status-line.wallboard-reason { font-size:12px; line-height:1.35; min-height:32px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .status-line.wallboard-status { font-size:14px; font-weight:800; color:#14365a; line-height:1.25; margin-bottom:4px; }
+    .status-line.wallboard-reason { font-size:13px; line-height:1.35; min-height:36px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     .status-line strong { color:#1f2a36; }
     .status-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-    .status-photo { display:block; width:100%; height:108px; object-fit:cover; border-radius:14px; margin-top:2px; grid-column:1 / -1; background:linear-gradient(135deg,rgba(20,54,90,0.9),rgba(26,95,180,0.78)); }
     .overlay { position:fixed; inset:0; background:rgba(13,37,64,0.42); opacity:0; pointer-events:none; transition:opacity 0.18s ease; z-index:50; }
     .overlay.open { opacity:1; pointer-events:auto; }
     .drawer { position:fixed; top:0; right:0; height:100vh; width:min(460px,100vw); background:#fff; box-shadow:-18px 0 38px rgba(13,37,64,0.18); transform:translateX(100%); transition:transform 0.22s ease; z-index:51; display:flex; flex-direction:column; }
@@ -1385,7 +1385,7 @@ function renderHospitalStyles() {
     .drawer-list-item p { margin:0; color:#5e6977; font-size:13px; line-height:1.5; }
     @media (max-width:1320px) { .status-grid.wallboard { grid-template-columns:repeat(3,minmax(0,1fr)); } }
     @media (max-width:1120px) { .status-grid { grid-template-columns:1fr 1fr; } }
-    @media (max-width:760px) { .status-grid, .status-grid.wallboard { grid-template-columns:1fr; } .status-card { grid-template-columns:60px 1fr; gap:12px; } .status-logo { width:60px; height:60px; border-radius:16px; } .status-photo { height:144px; } }
+    @media (max-width:760px) { .status-grid, .status-grid.wallboard { grid-template-columns:1fr; } .status-card { grid-template-columns:60px 1fr; gap:12px; } .status-logo { width:60px; height:60px; border-radius:16px; } .status-card.wallboard { min-height:unset; } .status-card.wallboard h3 { font-size:18px; min-height:unset; } }
   `;
 }
 
