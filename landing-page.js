@@ -33,7 +33,7 @@ export function renderLandingPage({
   const monthlyImageUrl = `${origin}/monthly-image`;
   const refresherIconUrl = `${origin}/refresher-icon`;
   const eventCards = renderEventCards(events);
-  const divertMarkup = renderDivertSection(divertStatus);
+  const divertMarkup = renderDivertSection(divertStatus, origin);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -398,6 +398,10 @@ export function renderLandingPage({
       background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
       box-shadow: 0 8px 18px rgba(13, 37, 64, 0.04);
       padding: 14px;
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 14px;
+      align-items: start;
     }
     .status-card.critical {
       border-color: #f1c1c1;
@@ -433,6 +437,27 @@ export function renderLandingPage({
       color: var(--navy);
       font-size: 16px;
       line-height: 1.28;
+    }
+    .status-logo {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #ffffff 0%, #f6f9fd 100%);
+      border: 1px solid #d9e4f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      overflow: hidden;
+    }
+    .status-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .status-copy {
+      min-width: 0;
     }
     .status-line {
       margin: 0;
@@ -473,6 +498,15 @@ export function renderLandingPage({
       }
       .status-grid {
         grid-template-columns: 1fr;
+      }
+      .status-card {
+        grid-template-columns: 60px 1fr;
+        gap: 12px;
+      }
+      .status-logo {
+        width: 60px;
+        height: 60px;
+        border-radius: 16px;
       }
       .quick-top {
         align-items: flex-start;
@@ -730,7 +764,7 @@ function renderEventCards(events) {
     .join("");
 }
 
-function renderDivertSection(divertStatus) {
+function renderDivertSection(divertStatus, origin) {
   if (!divertStatus) {
     return `<div class="status-shell">
       <div class="status-summary">
@@ -746,20 +780,26 @@ function renderDivertSection(divertStatus) {
     </div>`;
   }
 
-  const cards = (divertStatus.activeItems.length
-    ? divertStatus.activeItems
-    : divertStatus.localItems
-  )
+  const cards = divertStatus.items
     .map((item) => {
       const toneLabel =
         item.tone === "critical" ? "Active Alert" : item.tone === "warning" ? "Advisory" : "Normal";
+      const iconUrl = item.brand
+        ? `${origin}/hospital-icon/${encodeURIComponent(item.brand)}`
+        : "";
+      const logoMarkup = iconUrl
+        ? `<div class="status-logo"><img src="${iconUrl}" alt="${escapeHtml(item.facility)} logo" /></div>`
+        : `<div class="status-logo" aria-hidden="true"></div>`;
 
       return `<article class="status-card ${escapeHtml(item.tone)}">
-        <div class="status-tone">${escapeHtml(toneLabel)}</div>
-        <h3>${escapeHtml(item.facility)}</h3>
-        <p class="status-line"><strong>${escapeHtml(item.county)}</strong> County</p>
-        <p class="status-line">${escapeHtml(item.statusLabel)}</p>
-        <p class="status-line">${escapeHtml(item.detail)}</p>
+        ${logoMarkup}
+        <div class="status-copy">
+          <div class="status-tone">${escapeHtml(toneLabel)}</div>
+          <h3>${escapeHtml(item.facility)}</h3>
+          <p class="status-line"><strong>${escapeHtml(item.county)}</strong> County</p>
+          <p class="status-line">${escapeHtml(item.statusLabel)}</p>
+          <p class="status-line">${escapeHtml(item.detail)}</p>
+        </div>
       </article>`;
     })
     .join("");
@@ -767,14 +807,11 @@ function renderDivertSection(divertStatus) {
   return `<div class="status-shell">
     <div class="status-summary">
       <span class="status-chip">Updated ${escapeHtml(divertStatus.updatedLabel)}</span>
-      <span class="status-chip">${escapeHtml(String(divertStatus.totalFacilities))} facilities</span>
+      <span class="status-chip">${escapeHtml(String(divertStatus.facilityCount))} tracked hospitals</span>
       <span class="status-chip ${divertStatus.alertCount ? "alert" : ""}">${escapeHtml(
         String(divertStatus.alertCount),
       )} active alerts</span>
-      <span class="status-chip">${escapeHtml(String(divertStatus.localFacilityCount))} South Jersey facilities</span>
-      <span class="status-chip ${divertStatus.localAlertCount ? "alert" : ""}">${escapeHtml(
-        String(divertStatus.localAlertCount),
-      )} local alerts</span>
+      <span class="status-chip">${escapeHtml(String(divertStatus.normalCount))} normal</span>
     </div>
     <div class="status-grid">${cards}</div>
   </div>`;
