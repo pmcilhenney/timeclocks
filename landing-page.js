@@ -973,21 +973,22 @@ export function renderHospitalStatusPage({ origin, nowIso, divertStatus = null }
         radial-gradient(circle at top left, rgba(21,128,122,0.12), transparent 24%),
         radial-gradient(circle at top right, rgba(211,154,54,0.15), transparent 22%),
         linear-gradient(180deg, #fbfcfe 0%, #f4f7fb 52%, #f8faf6 100%);
+      overflow: hidden;
     }
     .page {
-      max-width: 1280px;
+      max-width: 1440px;
       margin: 0 auto;
-      padding: 18px;
+      padding: 12px;
     }
     .section-card {
       background: var(--paper);
       border: 1px solid var(--line);
-      border-radius: 22px;
+      border-radius: 24px;
       overflow: hidden;
       box-shadow: var(--shadow);
     }
     .section-head {
-      padding: 18px 20px;
+      padding: 14px 18px;
       border-bottom: 1px solid var(--line);
       background: linear-gradient(90deg, #fbf5ea 0%, #eef6ff 50%, #eef8f6 100%);
     }
@@ -1014,13 +1015,11 @@ export function renderHospitalStatusPage({ origin, nowIso, divertStatus = null }
     <section class="section-card">
       <div class="section-head">
         <h1>Hospital Status</h1>
-        <p>Live NJ divert data focused on Camden, Gloucester, Inspira Elmer, and Inspira Vineland, with full-system browse available in the drawer.</p>
+        <p>Live NJ divert status for the primary destination hospitals used by Gloucester County crews.</p>
       </div>
       ${renderDivertSection(divertStatus, origin, { standalone: true })}
     </section>
   </div>
-  ${renderHospitalDrawer()}
-  ${renderHospitalScript(divertStatus, origin)}
 </body>
 </html>`;
 }
@@ -1055,13 +1054,15 @@ function renderRefresherSchedule(refresherEvents) {
 }
 
 function renderDivertSection(divertStatus, origin, options = {}) {
+  const isStandalone = Boolean(options.standalone);
+
   if (!divertStatus) {
-    return `<div class="status-shell">
-      <div class="status-summary">
+    return `<div class="status-shell ${isStandalone ? "standalone" : ""}">
+      <div class="status-summary ${isStandalone ? "minimal" : ""}">
         <span class="status-chip">Hospital status unavailable</span>
       </div>
-      <div class="status-grid">
-        <article class="status-card">
+      <div class="status-grid ${isStandalone ? "wallboard" : ""}">
+        <article class="status-card ${isStandalone ? "wallboard" : ""}">
           <div class="status-tone">Feed</div>
           <h3>Regional status is temporarily unavailable</h3>
           <p class="status-line">The worker could not reach the NJ divert feed on this refresh.</p>
@@ -1070,36 +1071,58 @@ function renderDivertSection(divertStatus, origin, options = {}) {
     </div>`;
   }
 
-  return `<div class="status-shell">
-    <div class="status-summary">
+  return `<div class="status-shell ${isStandalone ? "standalone" : ""}">
+    <div class="status-summary ${isStandalone ? "minimal" : ""}">
       <span class="status-chip">Updated ${escapeHtml(divertStatus.updatedLabel)}</span>
-      <span class="status-chip">${escapeHtml(String(divertStatus.facilityCount))} tracked hospitals</span>
+      ${
+        isStandalone
+          ? `<span class="status-chip ${divertStatus.alertCount ? "alert" : ""}">${escapeHtml(
+              String(divertStatus.alertCount),
+            )} divert</span>`
+          : `<span class="status-chip">${escapeHtml(String(divertStatus.facilityCount))} tracked hospitals</span>
       <span class="status-chip ${divertStatus.alertCount ? "alert" : ""}">${escapeHtml(
         String(divertStatus.alertCount),
       )} active alerts</span>
-      <span class="status-chip">${escapeHtml(String(divertStatus.normalCount))} normal</span>
-    </div>
-    <div class="status-panel-actions">
-      ${
-        options.standalone
-          ? ""
-          : `<a class="button secondary" href="${origin}/hospital-status" target="_blank" rel="noopener">Open Hospital Board</a>`
+      <span class="status-chip">${escapeHtml(String(divertStatus.normalCount))} normal</span>`
       }
-      <button class="button" type="button" id="openAllHospitals">Browse Full Juvare Feed</button>
     </div>
-    <div class="status-grid">${renderHospitalCards(divertStatus.items, origin)}</div>
+    ${
+      isStandalone
+        ? ""
+        : `<div class="status-panel-actions">
+      <a class="button secondary" href="${origin}/hospital-status" target="_blank" rel="noopener">Open Hospital Board</a>
+      <button class="button" type="button" id="openAllHospitals">Browse Full Juvare Feed</button>
+    </div>`
+    }
+    <div class="status-grid ${isStandalone ? "wallboard" : ""}">${renderHospitalCards(divertStatus.items, origin, {
+      standalone: isStandalone,
+    })}</div>
   </div>`;
 }
 
-function renderHospitalCards(items, origin) {
+function renderHospitalCards(items, origin, options = {}) {
+  const isStandalone = Boolean(options.standalone);
   return items
     .map((item) => {
       const toneLabel =
         item.tone === "critical" ? "Divert" : item.tone === "warning" ? "Advisory" : "Normal";
       const iconUrl = item.brand ? `${origin}/hospital-icon/${encodeURIComponent(item.brand)}` : "";
+      const streetViewUrl = `${origin}/streetview?address=${encodeURIComponent(item.mapQuery)}`;
       const logoMarkup = iconUrl
         ? `<div class="status-logo"><img src="${iconUrl}" alt="${escapeHtml(item.facility)} logo" /></div>`
         : `<div class="status-logo" aria-hidden="true"></div>`;
+
+      if (isStandalone) {
+        return `<article class="status-card wallboard ${escapeHtml(item.tone)}">
+          ${logoMarkup}
+          <div class="status-copy">
+            <div class="status-tone">${escapeHtml(toneLabel)}</div>
+            <h3>${escapeHtml(item.facility)}</h3>
+            <p class="status-line wallboard-reason">${escapeHtml(item.detail)}</p>
+          </div>
+          <img class="status-photo" src="${streetViewUrl}" alt="${escapeHtml(item.facility)} street view" loading="lazy" />
+        </article>`;
+      }
 
       return `<article class="status-card ${escapeHtml(item.tone)}">
         ${logoMarkup}
@@ -1312,11 +1335,16 @@ function renderHospitalStyles() {
       box-shadow: none;
     }
     .status-shell { padding: 18px; }
+    .status-shell.standalone { padding: 12px; }
     .status-summary, .status-panel-actions { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+    .status-summary.minimal { margin-bottom: 10px; }
+    .status-panel-actions.hidden { display:none; }
     .status-chip { display:inline-flex; align-items:center; border-radius:999px; padding:9px 13px; background:#edf4ff; color:#14365a; font-size:12px; font-weight:bold; }
     .status-chip.alert { background:#fff1e8; color:#9b4d00; }
     .status-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .status-grid.wallboard { grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
     .status-card { border:1px solid #dbe3ee; border-radius:16px; background:linear-gradient(180deg,#ffffff 0%,#fbfcff 100%); box-shadow:0 8px 18px rgba(13,37,64,0.04); padding:14px; display:grid; grid-template-columns:72px 1fr; gap:14px; align-items:start; }
+    .status-card.wallboard { padding:10px; grid-template-columns:56px 1fr; gap:10px; align-content:start; }
     .status-card.normal { border-color:#bfe8c8; background:linear-gradient(180deg,#f8fff9 0%,#ffffff 100%); }
     .status-card.critical { border-color:#f1c1c1; background:linear-gradient(180deg,#fff8f8 0%,#fffdfd 100%); }
     .status-card.warning { border-color:#f3d6b0; background:linear-gradient(180deg,#fffaf3 0%,#fffefd 100%); }
@@ -1325,12 +1353,16 @@ function renderHospitalStyles() {
     .status-card.warning .status-tone { background:#fdebd2; color:#9b5b10; }
     .status-card.normal .status-tone { background:#27c05d; color:#fff; }
     .status-logo { width:72px; height:72px; border-radius:18px; background:linear-gradient(180deg,#ffffff 0%,#f6f9fd 100%); border:1px solid #d9e4f0; display:flex; align-items:center; justify-content:center; padding:8px; overflow:hidden; }
+    .status-card.wallboard .status-logo { width:56px; height:56px; border-radius:15px; padding:6px; }
     .status-logo img { width:100%; height:100%; object-fit:contain; display:block; }
     .status-copy { min-width:0; }
     .status-card h3 { margin:0 0 6px; color:#14365a; font-size:16px; line-height:1.28; }
+    .status-card.wallboard h3 { font-size:14px; margin:0 0 4px; min-height:34px; }
     .status-line { margin:0; color:#5e6977; font-size:13px; line-height:1.5; }
+    .status-line.wallboard-reason { font-size:12px; line-height:1.35; min-height:32px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     .status-line strong { color:#1f2a36; }
     .status-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .status-photo { display:block; width:100%; height:108px; object-fit:cover; border-radius:14px; margin-top:2px; grid-column:1 / -1; background:linear-gradient(135deg,rgba(20,54,90,0.9),rgba(26,95,180,0.78)); }
     .overlay { position:fixed; inset:0; background:rgba(13,37,64,0.42); opacity:0; pointer-events:none; transition:opacity 0.18s ease; z-index:50; }
     .overlay.open { opacity:1; pointer-events:auto; }
     .drawer { position:fixed; top:0; right:0; height:100vh; width:min(460px,100vw); background:#fff; box-shadow:-18px 0 38px rgba(13,37,64,0.18); transform:translateX(100%); transition:transform 0.22s ease; z-index:51; display:flex; flex-direction:column; }
@@ -1351,8 +1383,9 @@ function renderHospitalStyles() {
     .drawer-list-item { border:1px solid #dbe3ee; border-radius:16px; padding:12px; background:#fff; }
     .drawer-list-item h4 { margin:0 0 6px; color:#14365a; font-size:15px; }
     .drawer-list-item p { margin:0; color:#5e6977; font-size:13px; line-height:1.5; }
+    @media (max-width:1320px) { .status-grid.wallboard { grid-template-columns:repeat(3,minmax(0,1fr)); } }
     @media (max-width:1120px) { .status-grid { grid-template-columns:1fr 1fr; } }
-    @media (max-width:760px) { .status-grid { grid-template-columns:1fr; } .status-card { grid-template-columns:60px 1fr; gap:12px; } .status-logo { width:60px; height:60px; border-radius:16px; } }
+    @media (max-width:760px) { .status-grid, .status-grid.wallboard { grid-template-columns:1fr; } .status-card { grid-template-columns:60px 1fr; gap:12px; } .status-logo { width:60px; height:60px; border-radius:16px; } .status-photo { height:144px; } }
   `;
 }
 

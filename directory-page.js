@@ -137,6 +137,7 @@ export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 14px;
       padding: 0 16px 18px;
+      align-items: stretch;
     }
     .dir-card {
       border: 1px solid var(--line);
@@ -144,6 +145,8 @@ export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
       background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
       box-shadow: 0 10px 20px rgba(13, 37, 64, 0.04);
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
     .dir-card-head {
       padding: 0;
@@ -190,17 +193,29 @@ export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
     }
     .dir-card-body {
       padding: 12px 14px 14px;
+      display: grid;
+      gap: 14px;
+      flex: 1 1 auto;
     }
     .unit-list {
       display: grid;
       gap: 10px;
       margin: 0 0 14px;
     }
+    .dir-card.standard .unit-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-bottom: 0;
+      align-items: stretch;
+    }
+    .dir-card.hq .unit-list {
+      grid-template-columns: 1fr;
+    }
     .unit-row {
       border: 1px solid #e4ebf4;
       border-radius: 14px;
       padding: 12px;
       background: #f9fbfe;
+      height: 100%;
     }
     .unit-row-top {
       display: flex;
@@ -245,6 +260,7 @@ export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
+      margin-top: auto;
     }
     .button,
     .button-link {
@@ -571,6 +587,9 @@ export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
         })
         .filter((entry) => !query || entry.searchText.includes(query))
         .sort((a, b) => {
+          if (a.isHqAdmin !== b.isHqAdmin) {
+            return a.isHqAdmin ? 1 : -1;
+          }
           if (sortBy === 'unit') {
             const aUnit = a.units[0]?.unit || '';
             const bUnit = b.units[0]?.unit || '';
@@ -665,7 +684,7 @@ export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
       const filtered = filteredData();
 
       cardsEl.innerHTML = filtered.map((item) => {
-        return '<article class="dir-card">' +
+        return '<article class="dir-card ' + (item.isHqAdmin ? 'hq' : 'standard') + '">' +
           '<div class="dir-card-head">' +
             '<img class="station-thumb" src="' + streetViewHref(item.address) + '" alt="' + escape(item.station) + ' street view" loading="lazy" />' +
             '<div class="dir-card-copy">' +
