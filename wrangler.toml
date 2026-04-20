@@ -16,3 +16,7 @@ invocation_logs = true
 enabled = false
 persist = true
 head_sampling_rate = 1
+
+[[r2_buckets]]
+binding = "STREETVIEW_CACHE"
+bucket_name = "timeclocks-streetview-cache"

@@ -14,6 +14,8 @@ const EXTERNAL_LINKS = {
   emsCharts: "https://zoll.emscharts.com",
   emsChartsLogo:
     "https://zoll.emscharts.com/account/Content/images/zoll-emsCHARTS-restricted.png",
+  emailLogo:
+    "https://www.gloucestercountynj.gov/DocumentCenter/View/16238/outlook-icon.png",
 };
 
 export function renderLandingPage({
@@ -22,13 +24,16 @@ export function renderLandingPage({
   nextImageLabel,
   nowIso,
   events = [],
+  divertStatus = null,
 }) {
   const now = new Date(nowIso);
   const stationCount = DIRECTORY_DATA.filter((item) => item.group === "stations").length;
   const adminCount = DIRECTORY_DATA.filter((item) => item.group === "admin").length;
   const directoryUrl = `${origin}/directory`;
   const monthlyImageUrl = `${origin}/monthly-image`;
+  const refresherIconUrl = `${origin}/refresher-icon`;
   const eventCards = renderEventCards(events);
+  const divertMarkup = renderDivertSection(divertStatus);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -215,45 +220,57 @@ export function renderLandingPage({
     }
     .training-grid {
       display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: 16px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
       padding: 20px;
     }
     .training-card {
       border: 1px solid var(--line);
-      border-radius: 20px;
-      overflow: hidden;
+      border-radius: 24px;
       background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
       box-shadow: 0 10px 24px rgba(13, 37, 64, 0.05);
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 108px 1fr;
+      gap: 16px;
+      align-items: center;
     }
-    .training-media {
-      background: #edf3fb;
-      border-bottom: 1px solid var(--line);
+    .training-icon-shell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .training-media img {
+    .training-icon {
       display: block;
-      width: 100%;
-      height: 200px;
+      width: 96px;
+      height: 96px;
+      border-radius: 23px;
       object-fit: cover;
+      background: linear-gradient(180deg, #edf3fb 0%, #dfeaf8 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.68),
+        0 14px 24px rgba(13, 37, 64, 0.14);
+      border: 1px solid rgba(20,54,90,0.08);
     }
     .training-body {
-      padding: 18px;
+      min-width: 0;
     }
     .training-body h3 {
-      margin: 0 0 8px;
+      margin: 0 0 6px;
       color: var(--navy);
-      font-size: 24px;
+      font-size: 21px;
     }
     .training-body p {
       margin: 0;
       color: var(--muted);
-      line-height: 1.6;
+      line-height: 1.5;
+      font-size: 14px;
     }
     .training-meta {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin: 14px 0 0;
+      margin: 12px 0 0;
     }
     .training-chip {
       display: inline-flex;
@@ -266,15 +283,9 @@ export function renderLandingPage({
       font-weight: bold;
     }
     .training-card.refresher {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
       background:
         radial-gradient(circle at top right, rgba(211,154,54,0.16), transparent 28%),
         linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
-    }
-    .training-card.refresher .training-body {
-      padding: 24px 20px;
     }
     .events-grid {
       display: grid;
@@ -353,6 +364,85 @@ export function renderLandingPage({
       gap: 8px;
       margin-top: 12px;
     }
+    .status-shell {
+      padding: 18px;
+    }
+    .status-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 9px 13px;
+      background: #edf4ff;
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .status-chip.alert {
+      background: #fff1e8;
+      color: #9b4d00;
+    }
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .status-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+      box-shadow: 0 8px 18px rgba(13, 37, 64, 0.04);
+      padding: 14px;
+    }
+    .status-card.critical {
+      border-color: #f1c1c1;
+      background: linear-gradient(180deg, #fff8f8 0%, #fffdfd 100%);
+    }
+    .status-card.warning {
+      border-color: #f3d6b0;
+      background: linear-gradient(180deg, #fffaf3 0%, #fffefd 100%);
+    }
+    .status-tone {
+      display: inline-flex;
+      align-items: center;
+      margin-bottom: 8px;
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: #e8effa;
+      color: var(--navy);
+    }
+    .status-card.critical .status-tone {
+      background: #fce2e2;
+      color: #a12626;
+    }
+    .status-card.warning .status-tone {
+      background: #fdebd2;
+      color: #9b5b10;
+    }
+    .status-card h3 {
+      margin: 0 0 6px;
+      color: var(--navy);
+      font-size: 16px;
+      line-height: 1.28;
+    }
+    .status-line {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .status-line strong {
+      color: var(--ink);
+    }
     .directory-frame {
       padding: 20px;
     }
@@ -365,13 +455,11 @@ export function renderLandingPage({
     }
     @media (max-width: 1120px) {
       .quick-grid,
-      .training-grid,
-      .events-grid {
+      .events-grid,
+      .status-grid {
         grid-template-columns: 1fr 1fr;
       }
-      .training-grid {
-        grid-template-columns: 1fr;
-      }
+      .training-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 760px) {
       .page { padding: 10px; }
@@ -381,6 +469,9 @@ export function renderLandingPage({
       .directory-frame { padding: 16px; }
       .quick-grid,
       .events-grid {
+        grid-template-columns: 1fr;
+      }
+      .status-grid {
         grid-template-columns: 1fr;
       }
       .quick-top {
@@ -478,7 +569,7 @@ export function renderLandingPage({
             <summary>
               <div class="quick-top">
                 <div class="logo-wrap">
-                  <div style="width:100%;height:100%;border-radius:12px;background:linear-gradient(135deg,#1a5fb4 0%,#14365a 100%);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:18px;">365</div>
+                  <img src="${EXTERNAL_LINKS.emailLogo}" alt="County Email logo" />
                 </div>
                 <div class="quick-copy">
                   <h3>County Email</h3>
@@ -504,16 +595,16 @@ export function renderLandingPage({
       <div class="section-card">
         <div class="section-head">
           <h2>Training</h2>
-          <p>Current registration paths for the monthly class cycle and EMT refresher access.</p>
+          <p>Compact app-style shortcuts for the current monthly class cycle and EMT refresher registration.</p>
         </div>
         <div class="training-grid">
           <div class="training-card">
-            <div class="training-media">
-              <img src="${monthlyImageUrl}" alt="Current monthly class image" />
+            <div class="training-icon-shell">
+              <img class="training-icon" src="${monthlyImageUrl}" alt="Current monthly class image" />
             </div>
             <div class="training-body">
               <h3>Monthly Class</h3>
-              <p>The current monthly class image updates automatically on the worker while the active registration page remains available here.</p>
+              <p>The current monthly class image updates automatically while the active registration page stays one tap away.</p>
               <div class="training-meta">
                 <span class="training-chip">Updated ${escapeHtml(
                   now.toLocaleString("en-US", {
@@ -523,21 +614,23 @@ export function renderLandingPage({
                     year: "numeric",
                   }),
                 )}</span>
-                <span class="training-chip">Stations and units: ${stationCount}</span>
+                <span class="training-chip">${stationCount} units</span>
               </div>
               <div class="button-row" style="margin-top:16px;">
                 <a class="button" href="${EXTERNAL_LINKS.monthlyTraining}" target="_blank" rel="noopener">Open Monthly Registration</a>
-                <a class="button secondary" href="${monthlyImageUrl}" target="_blank" rel="noopener">View Graphic</a>
               </div>
             </div>
           </div>
           <div class="training-card refresher">
+            <div class="training-icon-shell">
+              <img class="training-icon" src="${refresherIconUrl}" alt="EMT refresher icon" />
+            </div>
             <div class="training-body">
               <h3>EMT Refresher</h3>
-              <p>Use the refresher registration page as a direct path into the current EMT refresher offering without navigating through the academy site.</p>
+              <p>Direct access to refresher registration in the same compact app-style layout as the monthly class tile.</p>
               <div class="training-meta">
                 <span class="training-chip">Refresher Registration</span>
-                <span class="training-chip">Admin contacts: ${adminCount}</span>
+                <span class="training-chip">${adminCount} admin contacts</span>
               </div>
               <div class="button-row" style="margin-top:16px;">
                 <a class="button" href="${EXTERNAL_LINKS.refresherTraining}" target="_blank" rel="noopener">Open EMT Refresher</a>
@@ -557,6 +650,16 @@ export function renderLandingPage({
         <div class="events-grid">
           ${eventCards}
         </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-card">
+        <div class="section-head">
+          <h2>Hospital Status</h2>
+          <p>Live regional divert information is pulled from the NJ emergency department status feed and condensed into an at-a-glance operational view.</p>
+        </div>
+        ${divertMarkup}
       </div>
     </section>
 
@@ -625,4 +728,54 @@ function renderEventCards(events) {
       </details>`;
     })
     .join("");
+}
+
+function renderDivertSection(divertStatus) {
+  if (!divertStatus) {
+    return `<div class="status-shell">
+      <div class="status-summary">
+        <span class="status-chip">Hospital status unavailable</span>
+      </div>
+      <div class="status-grid">
+        <article class="status-card">
+          <div class="status-tone">Feed</div>
+          <h3>Regional status is temporarily unavailable</h3>
+          <p class="status-line">The worker could not reach the NJ divert feed on this refresh.</p>
+        </article>
+      </div>
+    </div>`;
+  }
+
+  const cards = (divertStatus.activeItems.length
+    ? divertStatus.activeItems
+    : divertStatus.localItems
+  )
+    .map((item) => {
+      const toneLabel =
+        item.tone === "critical" ? "Active Alert" : item.tone === "warning" ? "Advisory" : "Normal";
+
+      return `<article class="status-card ${escapeHtml(item.tone)}">
+        <div class="status-tone">${escapeHtml(toneLabel)}</div>
+        <h3>${escapeHtml(item.facility)}</h3>
+        <p class="status-line"><strong>${escapeHtml(item.county)}</strong> County</p>
+        <p class="status-line">${escapeHtml(item.statusLabel)}</p>
+        <p class="status-line">${escapeHtml(item.detail)}</p>
+      </article>`;
+    })
+    .join("");
+
+  return `<div class="status-shell">
+    <div class="status-summary">
+      <span class="status-chip">Updated ${escapeHtml(divertStatus.updatedLabel)}</span>
+      <span class="status-chip">${escapeHtml(String(divertStatus.totalFacilities))} facilities</span>
+      <span class="status-chip ${divertStatus.alertCount ? "alert" : ""}">${escapeHtml(
+        String(divertStatus.alertCount),
+      )} active alerts</span>
+      <span class="status-chip">${escapeHtml(String(divertStatus.localFacilityCount))} South Jersey facilities</span>
+      <span class="status-chip ${divertStatus.localAlertCount ? "alert" : ""}">${escapeHtml(
+        String(divertStatus.localAlertCount),
+      )} local alerts</span>
+    </div>
+    <div class="status-grid">${cards}</div>
+  </div>`;
 }

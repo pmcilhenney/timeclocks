@@ -37,6 +37,8 @@ const DIRECTORY_DATA = [
   { group: "admin", station: "Logistics", address: "Adam Abernethy", map: "", unit: "N / A", phone: "856-508-0481" },
 ];
 
+const HQ_ADDRESS = "HQ - 1200 N. Delsea Drive, Clayton";
+
 function escapeHtml(value) {
   return String(value)
     .replaceAll("&", "&amp;")
@@ -45,7 +47,7 @@ function escapeHtml(value) {
     .replaceAll('"', "&quot;");
 }
 
-export function renderDirectoryPage() {
+export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
   const payload = JSON.stringify(DIRECTORY_DATA).replaceAll("<", "\\u003c");
 
   return `<!DOCTYPE html>
@@ -144,8 +146,18 @@ export function renderDirectoryPage() {
       overflow: hidden;
     }
     .dir-card-head {
-      padding: 14px 14px 12px;
+      padding: 0;
       border-bottom: 1px solid #ebeff6;
+    }
+    .station-thumb {
+      display: block;
+      width: 100%;
+      height: 122px;
+      object-fit: cover;
+      background: linear-gradient(135deg, rgba(20,54,90,0.9), rgba(26,95,180,0.78));
+    }
+    .dir-card-copy {
+      padding: 14px 14px 12px;
     }
     .dir-meta {
       display: flex;
@@ -179,10 +191,41 @@ export function renderDirectoryPage() {
     .dir-card-body {
       padding: 12px 14px 14px;
     }
-    .detail-list {
+    .unit-list {
       display: grid;
-      gap: 8px;
+      gap: 10px;
       margin: 0 0 14px;
+    }
+    .unit-row {
+      border: 1px solid #e4ebf4;
+      border-radius: 14px;
+      padding: 12px;
+      background: #f9fbfe;
+    }
+    .unit-row-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .unit-name {
+      margin: 0;
+      color: var(--navy);
+      font-size: 15px;
+      font-weight: bold;
+      line-height: 1.3;
+    }
+    .unit-phone {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .unit-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
     .detail-line {
       display: flex;
@@ -325,26 +368,13 @@ export function renderDirectoryPage() {
     .drawer-details strong {
       color: var(--ink);
     }
-    .location-preview {
-      min-height: 150px;
+    .drawer-photo {
+      display: block;
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
       border-radius: 16px;
-      background:
-        linear-gradient(135deg, rgba(20,54,90,0.9), rgba(26,95,180,0.78)),
-        linear-gradient(180deg, #d8e7f7 0%, #eff6ff 100%);
-      color: #fff;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-    .location-preview strong {
-      font-size: 22px;
-      letter-spacing: -0.02em;
-    }
-    .location-preview span {
-      color: rgba(255,255,255,0.88);
-      line-height: 1.45;
+      background: linear-gradient(135deg, rgba(20,54,90,0.9), rgba(26,95,180,0.78));
     }
     @media (max-width: 980px) {
       .grid {
@@ -417,6 +447,7 @@ export function renderDirectoryPage() {
     const drawerSubtitleEl = document.getElementById('drawerSubtitle');
     const drawerBodyEl = document.getElementById('drawerBody');
     const closeEl = document.getElementById('drawerClose');
+    const streetViewBaseUrl = ${JSON.stringify(streetViewBaseUrl)};
 
     function escape(value) {
       return String(value)
@@ -439,60 +470,185 @@ export function renderDirectoryPage() {
       return 'https://www.google.com/maps/search/?api=1&query=' + encoded;
     }
 
+    function streetViewHref(address) {
+      if (!streetViewBaseUrl) return '';
+      return streetViewBaseUrl + '?address=' + encodeURIComponent(address + ', NJ');
+    }
+
     function filteredData() {
       const query = searchEl.value.trim().toLowerCase();
       const group = groupEl.value;
       const sortBy = sortEl.value;
+      const stationGroups = [];
+      const stationMap = new Map();
+      let hqGroup = null;
 
-      return data
-        .map((item, index) => ({ ...item, _index: index }))
-        .filter((item) => group === 'all' || item.group === group)
-        .filter((item) => {
-          if (!query) return true;
-          return [item.station, item.address, item.unit, item.phone].join(' ').toLowerCase().includes(query);
+      data.forEach((item, index) => {
+        const isHqStation = item.group === 'stations' && item.address === ${JSON.stringify(HQ_ADDRESS)};
+
+        if (!hqGroup && (isHqStation || item.group === 'admin')) {
+          hqGroup = {
+            id: 'hq-admin|' + ${JSON.stringify(HQ_ADDRESS)},
+            type: 'station',
+            group: 'stations',
+            station: 'HQ / Administration',
+            address: ${JSON.stringify(HQ_ADDRESS)},
+            map: 'https://goo.gl/maps/DAkjtC1srqQNDWec9',
+            units: [],
+            adminContacts: [],
+            searchText: '',
+            isHqAdmin: true,
+          };
+          stationGroups.push(hqGroup);
+        }
+
+        if (isHqStation) {
+          hqGroup.units.push({
+            index,
+            unit: item.unit,
+            phone: item.phone,
+            stationLabel: item.station,
+          });
+          return;
+        }
+
+        if (item.group === 'admin') {
+          hqGroup.adminContacts.push({
+            index,
+            role: item.station,
+            name: item.address,
+            unit: item.unit,
+            phone: item.phone,
+          });
+          return;
+        }
+
+        if (item.group === 'stations') {
+          const key = item.station + '|' + item.address;
+          let station = stationMap.get(key);
+
+          if (!station) {
+            station = {
+              id: key,
+              type: 'station',
+              group: item.group,
+              station: item.station,
+              address: item.address,
+              map: item.map,
+              units: [],
+              searchText: '',
+              adminContacts: [],
+              isHqAdmin: false,
+            };
+            stationMap.set(key, station);
+            stationGroups.push(station);
+          }
+
+          station.units.push({
+            index,
+            unit: item.unit,
+            phone: item.phone,
+          });
+          return;
+        }
+      });
+
+      stationGroups.forEach((station) => {
+        station.searchText = [
+          station.station,
+          station.address,
+          ...station.units.flatMap((unit) => [unit.unit, unit.phone]),
+          ...station.adminContacts.flatMap((contact) => [contact.role, contact.name, contact.unit, contact.phone]),
+        ].join(' ').toLowerCase();
+      });
+
+      return stationGroups
+        .filter((entry) => {
+          if (group === 'all') return true;
+          if (group === 'stations') return true;
+          if (group === 'admin') return entry.isHqAdmin;
+          return entry.group === group;
         })
+        .filter((entry) => !query || entry.searchText.includes(query))
         .sort((a, b) => {
-          if (sortBy === 'unit') return a.unit.localeCompare(b.unit, undefined, { numeric: true });
-          if (sortBy === 'phone') return a.phone.localeCompare(b.phone);
+          if (sortBy === 'unit') {
+            const aUnit = a.units[0]?.unit || '';
+            const bUnit = b.units[0]?.unit || '';
+            return aUnit.localeCompare(bUnit, undefined, { numeric: true });
+          }
+          if (sortBy === 'phone') {
+            const aPhone = a.units[0]?.phone || a.adminContacts[0]?.phone || '';
+            const bPhone = b.units[0]?.phone || b.adminContacts[0]?.phone || '';
+            return aPhone.localeCompare(bPhone);
+          }
           return a.station.localeCompare(b.station, undefined, { numeric: true });
         });
     }
 
-    function openDrawer(index) {
-      const item = data[index];
-      if (!item) return;
-
-      drawerTitleEl.textContent = item.station;
-      drawerSubtitleEl.textContent = item.group === 'stations' ? item.address : item.address;
-
-      const mapButton = item.group === 'stations'
-        ? '<a class="button-link primary" href="' + mapHref(item.address) + '" target="_blank" rel="noopener">Open Map</a>'
-        : '';
-
-      const phoneButton = '<a class="button-link secondary" href="tel:' + item.phone + '">Call ' + escape(item.phone) + '</a>';
-
-      const preview = item.group === 'stations'
-        ? '<div class="drawer-card"><div class="location-preview"><strong>' + escape(item.station) + '</strong><span>' + escape(item.address) + '</span></div></div>'
-        : '';
-
-      drawerBodyEl.innerHTML =
-        preview +
-        '<div class="drawer-card">' +
-          '<h3>Details</h3>' +
-          '<div class="drawer-details">' +
-            '<div><strong>' + (item.group === 'stations' ? 'Address' : 'Name') + ':</strong> ' + escape(item.address) + '</div>' +
-            '<div><strong>Unit:</strong> ' + escape(item.unit) + '</div>' +
-            '<div><strong>Phone:</strong> ' + escape(item.phone) + '</div>' +
-            '<div><strong>Category:</strong> ' + escape(item.group === 'stations' ? 'Station / Unit' : 'Administration') + '</div>' +
+    function renderStationUnitRows(units) {
+      return units.map((unit) =>
+        '<div class="unit-row">' +
+          '<div class="unit-row-top">' +
+            '<div>' +
+              '<p class="unit-name">' + escape(unit.unit) + (unit.stationLabel ? ' <span style="color:#5e6977;font-weight:normal;">(' + escape(unit.stationLabel) + ')</span>' : '') + '</p>' +
+              '<p class="unit-phone">' + escape(unit.phone) + '</p>' +
+            '</div>' +
           '</div>' +
-        '</div>' +
-        '<div class="drawer-card">' +
-          '<h3>Actions</h3>' +
-          '<div class="actions">' +
-            phoneButton +
-            mapButton +
+          '<div class="unit-actions">' +
+            '<a class="button-link primary" href="tel:' + unit.phone + '">Call</a>' +
+          '</div>' +
+        '</div>'
+      ).join('');
+    }
+
+    function renderAdminRows(contacts) {
+      return contacts.map((contact) =>
+        '<div class="unit-row">' +
+          '<div class="unit-row-top">' +
+            '<div>' +
+              '<p class="unit-name">' + escape(contact.role) + '</p>' +
+              '<p class="unit-phone">' + escape(contact.name) + ' · ' + escape(contact.phone) + '</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="unit-actions">' +
+            '<a class="button-link primary" href="tel:' + contact.phone + '">Call</a>' +
+          '</div>' +
+        '</div>'
+      ).join('');
+    }
+
+    function openDrawer(entryId) {
+      const entry = filteredData().find((item) => item.id === entryId);
+      if (!entry) return;
+
+      drawerTitleEl.textContent = entry.station;
+      drawerSubtitleEl.textContent = entry.address;
+
+      if (entry.type === 'station') {
+        const preview = '<div class="drawer-card"><img class="drawer-photo" src="' + streetViewHref(entry.address) + '" alt="' + escape(entry.station) + ' street view" loading="lazy" /></div>';
+        const details = '<div class="drawer-card">' +
+          '<h3>Station Details</h3>' +
+          '<div class="drawer-details">' +
+            '<div><strong>Address:</strong> ' + escape(entry.address) + '</div>' +
+            '<div><strong>Units / Roles:</strong> ' + escape(String(entry.units.length)) + '</div>' +
+            (entry.adminContacts.length
+              ? '<div><strong>Administration:</strong> ' + escape(String(entry.adminContacts.length)) + '</div>'
+              : '') +
           '</div>' +
         '</div>';
+        const unitSection = '<div class="drawer-card">' +
+          '<h3>Units and Roles</h3>' +
+          '<div class="unit-list">' + renderStationUnitRows(entry.units) + '</div>' +
+          (entry.adminContacts.length
+            ? '<h3 style="margin-top:18px;">Administration</h3><div class="unit-list">' + renderAdminRows(entry.adminContacts) + '</div>'
+            : '') +
+          '<div class="actions">' +
+            '<a class="button-link secondary" href="' + mapHref(entry.address) + '" target="_blank" rel="noopener">Open Map</a>' +
+          '</div>' +
+        '</div>';
+
+        drawerBodyEl.innerHTML = preview + details + unitSection;
+      }
 
       overlayEl.classList.add('open');
       drawerEl.classList.add('open');
@@ -509,27 +665,29 @@ export function renderDirectoryPage() {
       const filtered = filteredData();
 
       cardsEl.innerHTML = filtered.map((item) => {
-        const mapButton = item.group === 'stations'
-          ? '<a class="button-link secondary" href="' + mapHref(item.address) + '" target="_blank" rel="noopener">Map</a>'
-          : '';
-
         return '<article class="dir-card">' +
           '<div class="dir-card-head">' +
-            '<div class="dir-meta">' +
-              '<span class="pill">' + escape(item.group === 'stations' ? 'Station / Unit' : 'Administration') + '</span>' +
-              '<span class="pill">' + escape(item.unit) + '</span>' +
+            '<img class="station-thumb" src="' + streetViewHref(item.address) + '" alt="' + escape(item.station) + ' street view" loading="lazy" />' +
+            '<div class="dir-card-copy">' +
+              '<div class="dir-meta">' +
+                '<span class="pill">' + (item.isHqAdmin ? 'Headquarters' : 'Station') + '</span>' +
+                '<span class="pill">' + escape(String(item.units.length)) + ' units / roles</span>' +
+                (item.adminContacts.length
+                  ? '<span class="pill">' + escape(String(item.adminContacts.length)) + ' admin contacts</span>'
+                  : '') +
+              '</div>' +
+              '<h2>' + escape(item.station) + '</h2>' +
+              '<p class="dir-subtitle">' + escape(item.address) + '</p>' +
             '</div>' +
-            '<h2>' + escape(item.station) + '</h2>' +
-            '<p class="dir-subtitle">' + escape(item.address) + '</p>' +
           '</div>' +
           '<div class="dir-card-body">' +
-            '<div class="detail-list">' +
-              '<div class="detail-line"><strong>Phone</strong><span>' + escape(item.phone) + '</span></div>' +
-              '<div class="detail-line"><strong>Role</strong><span>' + escape(item.unit) + '</span></div>' +
-            '</div>' +
+            '<div class="unit-list">' + renderStationUnitRows(item.units) + '</div>' +
+            (item.adminContacts.length
+              ? '<details style="margin:0 0 14px;"><summary style="cursor:pointer;color:#14365a;font-weight:bold;">Administration</summary><div class="unit-list" style="margin-top:10px;">' + renderAdminRows(item.adminContacts) + '</div></details>'
+              : '') +
             '<div class="actions">' +
-              '<button class="button primary" type="button" data-index="' + item._index + '">Open Details</button>' +
-              mapButton +
+              '<button class="button primary" type="button" data-entry-id="' + item.id + '">Open Details</button>' +
+              '<a class="button-link secondary" href="' + mapHref(item.address) + '" target="_blank" rel="noopener">Map</a>' +
             '</div>' +
           '</div>' +
         '</article>';
@@ -543,9 +701,9 @@ export function renderDirectoryPage() {
     groupEl.addEventListener('change', render);
     sortEl.addEventListener('change', render);
     cardsEl.addEventListener('click', (event) => {
-      const button = event.target.closest('button[data-index]');
+      const button = event.target.closest('button[data-entry-id]');
       if (!button) return;
-      openDrawer(Number(button.getAttribute('data-index')));
+      openDrawer(button.getAttribute('data-entry-id'));
     });
     overlayEl.addEventListener('click', closeDrawer);
     closeEl.addEventListener('click', closeDrawer);
