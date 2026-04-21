@@ -31,7 +31,7 @@ export function renderLandingPage({
   const contactsUrl = `${origin}/contacts`;
   const monthlyImageUrl = `${origin}/monthly-image`;
   const refresherIconUrl = `${origin}/refresher-icon`;
-  const contactsIconUrl = `${origin}/contacts-icon`;
+  const contactsIconUrl = `${origin}/contacts-icon?v=20260421c`;
   const stationDirectoryIconUrl = "https://records.gcemstrainingacademy.org/images/gcems_logo.png";
   const eventCards = renderEventCards(events);
   const refresherScheduleMarkup = renderRefresherSchedule(refresherEvents);
@@ -1317,7 +1317,7 @@ function renderHospitalScript(divertStatus, origin) {
         ? item.phones
             .filter((phone) => phone.href)
             .map((phone) =>
-              '<a class="button secondary" href="' + phone.href + '">Call ' + escapeHtmlJs(phone.label) + '</a>'
+              '<a class="button secondary" href="' + phone.href + '">📱 Call ' + escapeHtmlJs(phone.label) + '</a>'
             )
             .join('')
         : '';

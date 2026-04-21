@@ -332,7 +332,7 @@ export function renderContactsPage({ contacts = [] } = {}) {
           ? '<div class="contact-line"><span class="contact-label">Email</span>' + contact.emails.map((email) => escapeHtmlJs(email)).join('<br />') + '</div>'
           : '';
         const buttons = [];
-        if (contact.phoneHref) buttons.push('<a class="button" href="' + contact.phoneHref + '">Call</a>');
+        if (contact.phoneHref) buttons.push('<a class="button" href="' + contact.phoneHref + '">📱 Call</a>');
         if (contact.emailHref) buttons.push('<a class="button" href="' + contact.emailHref + '">Email</a>');
         return '<article class="contact-card">' +
           '<div class="contact-head">' +

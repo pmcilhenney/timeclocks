@@ -635,7 +635,7 @@ export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
             '</div>' +
           '</div>' +
           '<div class="unit-actions">' +
-            '<a class="button-link primary" href="tel:' + unit.phone + '">Call</a>' +
+            '<a class="button-link primary" href="tel:' + unit.phone + '">📱 Call</a>' +
           '</div>' +
         '</div>'
       ).join('');
@@ -651,7 +651,7 @@ export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
             '</div>' +
           '</div>' +
           '<div class="unit-actions">' +
-            '<a class="button-link primary" href="tel:' + contact.phone + '">Call</a>' +
+            '<a class="button-link primary" href="tel:' + contact.phone + '">📱 Call</a>' +
           '</div>' +
         '</div>'
       ).join('');
