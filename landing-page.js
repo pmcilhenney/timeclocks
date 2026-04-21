@@ -1137,7 +1137,6 @@ function renderDivertSection(divertStatus, origin, options = {}) {
       isStandalone
         ? ""
         : `<div class="status-panel-actions">
-      <a class="button secondary" href="${origin}/hospital-status" target="_blank" rel="noopener">Open Hospital Board</a>
       <button class="button" type="button" id="openAllHospitals">All Hospitals</button>
     </div>`
     }
@@ -1170,20 +1169,27 @@ function renderHospitalCards(items, origin, options = {}) {
         </article>`;
       }
 
-      return `<article class="status-card ${escapeHtml(item.tone)}">
-        ${logoMarkup}
-        <div class="status-copy">
-          <div class="status-tone">${escapeHtml(toneLabel)}</div>
-          <h3>${escapeHtml(item.facility)}</h3>
-          <p class="status-line status-line-meta">${escapeHtml(item.county)} County</p>
-          <p class="status-line status-line-status">${escapeHtml(item.statusLabel)}</p>
+      return `<details class="status-pill ${escapeHtml(item.tone)}">
+        <summary>
+          ${logoMarkup}
+          <div class="status-pill-copy">
+            <div class="status-pill-topline">
+              <span class="status-tone">${escapeHtml(toneLabel)}</span>
+              <span class="status-pill-county">${escapeHtml(item.county)} County</span>
+            </div>
+            <h3>${escapeHtml(item.facility)}</h3>
+            <p class="status-line status-line-status">${escapeHtml(item.statusLabel)}</p>
+          </div>
+          <span class="status-pill-arrow" aria-hidden="true">▾</span>
+        </summary>
+        <div class="status-pill-body">
           <p class="status-line status-line-detail">${escapeHtml(item.detail)}</p>
           <div class="status-actions">
             <button class="button" type="button" data-hospital-id="${escapeHtml(String(item.id))}">Open Details</button>
             <a class="button secondary" href="${renderMapHref(item.erQuery || item.mapQuery)}" target="_blank" rel="noopener">Map</a>
           </div>
         </div>
-      </article>`;
+      </details>`;
     })
     .join("");
 }
@@ -1411,6 +1417,23 @@ function renderHospitalStyles() {
     .status-card.wallboard .status-logo { width:72px; height:72px; border-radius:18px; padding:8px; }
     .status-logo img { width:100%; height:100%; object-fit:contain; display:block; }
     .status-copy { min-width:0; }
+    .status-pill { border:1px solid #dbe3ee; border-radius:999px; background:linear-gradient(180deg,#ffffff 0%,#fbfcff 100%); box-shadow:0 8px 18px rgba(13,37,64,0.04); overflow:hidden; transition:transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+    .status-pill.normal { border-color:#bfe8c8; background:linear-gradient(180deg,#f8fff9 0%,#ffffff 100%); }
+    .status-pill.critical { border-color:#f1c1c1; background:linear-gradient(180deg,#fff8f8 0%,#fffdfd 100%); }
+    .status-pill.warning { border-color:#f3d6b0; background:linear-gradient(180deg,#fffaf3 0%,#fffefd 100%); }
+    .status-pill summary { list-style:none; display:grid; grid-template-columns:60px minmax(0,1fr) 18px; gap:12px; align-items:center; padding:12px 16px; cursor:pointer; }
+    .status-pill summary::-webkit-details-marker { display:none; }
+    .status-pill:hover,
+    .status-pill[open] { transform:translateY(-1px); box-shadow:0 14px 28px rgba(13,37,64,0.1); }
+    .status-pill-copy { min-width:0; }
+    .status-pill-topline { display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap; }
+    .status-pill-county { color:#5e6977; font-size:11px; font-weight:700; letter-spacing:0.03em; text-transform:uppercase; }
+    .status-pill h3 { margin:0 0 2px; color:#14365a; font-size:15px; line-height:1.15; }
+    .status-pill .status-line-status { margin-top:0; font-size:13px; }
+    .status-pill-arrow { color:#14365a; font-size:18px; font-weight:900; line-height:1; transition:transform 0.18s ease; }
+    .status-pill[open] .status-pill-arrow { transform:rotate(180deg); }
+    .status-pill-body { padding:0 16px 14px 88px; border-top:1px solid rgba(212,222,234,0.9); }
+    .status-pill-body .status-line-detail { margin-top:12px; -webkit-line-clamp:unset; }
     .status-card h3 { margin:0 0 4px; color:#14365a; font-size:15px; line-height:1.2; }
     .status-card.wallboard h3 { font-size:21px; margin:0 0 8px; line-height:1.08; letter-spacing:-0.03em; min-height:68px; }
     .status-line { margin:0; color:#5e6977; font-size:12px; line-height:1.38; }
@@ -1443,7 +1466,17 @@ function renderHospitalStyles() {
     .drawer-list-item p { margin:0; color:#5e6977; font-size:13px; line-height:1.5; }
     @media (max-width:1320px) { .status-grid.wallboard { grid-template-columns:repeat(3,minmax(0,1fr)); } }
     @media (max-width:1120px) { .status-grid { grid-template-columns:1fr 1fr; } }
-    @media (max-width:760px) { .status-grid, .status-grid.wallboard { grid-template-columns:1fr; } .status-card { grid-template-columns:60px 1fr; gap:12px; } .status-logo { width:60px; height:60px; border-radius:16px; } .status-card.wallboard { min-height:unset; } .status-card.wallboard h3 { font-size:18px; min-height:unset; } }
+    @media (max-width:760px) {
+      .status-grid, .status-grid.wallboard { grid-template-columns:1fr; }
+      .status-card { grid-template-columns:60px 1fr; gap:12px; }
+      .status-logo { width:60px; height:60px; border-radius:16px; }
+      .status-card.wallboard { min-height:unset; }
+      .status-card.wallboard h3 { font-size:18px; min-height:unset; }
+      .status-pill { border-radius:22px; }
+      .status-pill summary { grid-template-columns:52px minmax(0,1fr) 18px; gap:10px; padding:12px; }
+      .status-pill .status-logo { width:52px; height:52px; border-radius:14px; }
+      .status-pill-body { padding:0 12px 12px 12px; }
+    }
   `;
 }
 
