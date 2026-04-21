@@ -6,6 +6,7 @@ const CALENDAR_FEED_URL =
 const DIVERT_FEED_URL = "https://njdivert.juvare.com/njdivert.juvare.com.json";
 const CALENDAR_CACHE_TTL_MS = 15 * 60 * 1000;
 const CALENDAR_RETRY_BACKOFF_MS = 5 * 60 * 1000;
+const CALENDAR_EDGE_CACHE_TTL_S = 30 * 60;
 const DIVERT_CACHE_TTL_MS = 5 * 60 * 1000;
 const DIVERT_RETRY_BACKOFF_MS = 2 * 60 * 1000;
 const STREETVIEW_REFRESH_MS = 30 * 24 * 60 * 60 * 1000;
@@ -111,7 +112,7 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/events") {
-      const calendar = await fetchCalendarEvents(now);
+      const calendar = await fetchCalendarEvents(now, url.origin);
       return new Response(renderEventsPage(calendar.events), {
         headers: {
           "Content-Type": "text/html; charset=utf-8",
@@ -142,7 +143,7 @@ export default {
       (url.pathname === "/" || url.pathname === "/landing")
     ) {
       const nextChange = getNextScheduledChange(now);
-      const calendar = await fetchCalendarEvents(now);
+      const calendar = await fetchCalendarEvents(now, url.origin);
       const divertStatus = await fetchDivertStatus(now);
       return new Response(
         renderLandingPage({
@@ -354,10 +355,20 @@ async function fetchDivertStatus(now) {
   }
 }
 
-async function fetchCalendarEvents(now) {
+async function fetchCalendarEvents(now, origin) {
   const nowMs = now.getTime();
   const cacheAge = nowMs - calendarCache.fetchedAt;
   const attemptAge = nowMs - calendarCache.lastAttemptAt;
+  const edgeCache = await readCalendarEdgeCache(origin);
+
+  if ((!calendarCache.events.length && !calendarCache.refresherEvents.length) && edgeCache) {
+    calendarCache = {
+      events: edgeCache.events,
+      refresherEvents: edgeCache.refresherEvents,
+      fetchedAt: edgeCache.fetchedAt,
+      lastAttemptAt: calendarCache.lastAttemptAt,
+    };
+  }
 
   if ((calendarCache.events.length || calendarCache.refresherEvents.length) && cacheAge < CALENDAR_CACHE_TTL_MS) {
     return {
@@ -379,10 +390,7 @@ async function fetchCalendarEvents(now) {
     const response = await fetch(CALENDAR_FEED_URL, {
       headers: {
         Accept: "text/calendar,text/plain;q=0.9,*/*;q=0.8",
-      },
-      cf: {
-        cacheTtl: 300,
-        cacheEverything: true,
+        "User-Agent": "Mozilla/5.0 (compatible; GCEMSWorker/1.0; +https://ceu-image.gcemstrainingacademy.org)",
       },
     });
 
@@ -422,9 +430,9 @@ async function fetchCalendarEvents(now) {
     const selectedEvents = upcoming.length
       ? upcoming.slice(0, 6)
       : events
-      .sort((a, b) => b.start - a.start)
-      .slice(0, 6)
-      .reverse();
+          .sort((a, b) => b.start - a.start)
+          .slice(0, 6)
+          .reverse();
 
     calendarCache = {
       events: selectedEvents,
@@ -432,6 +440,12 @@ async function fetchCalendarEvents(now) {
       fetchedAt: nowMs,
       lastAttemptAt: nowMs,
     };
+
+    await writeCalendarEdgeCache(origin, {
+      events: selectedEvents,
+      refresherEvents,
+      fetchedAt: nowMs,
+    });
 
     return {
       events: selectedEvents,
@@ -442,6 +456,44 @@ async function fetchCalendarEvents(now) {
       events: calendarCache.events,
       refresherEvents: calendarCache.refresherEvents,
     };
+  }
+}
+
+async function readCalendarEdgeCache(origin) {
+  try {
+    const cacheKey = new Request(`${origin}/__calendar_cache`);
+    const response = await caches.default.match(cacheKey);
+    if (!response) return null;
+
+    const payload = await response.json();
+    if (!payload || !Array.isArray(payload.events) || !Array.isArray(payload.refresherEvents)) {
+      return null;
+    }
+
+    return {
+      events: payload.events,
+      refresherEvents: payload.refresherEvents,
+      fetchedAt: Number(payload.fetchedAt || 0),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function writeCalendarEdgeCache(origin, payload) {
+  try {
+    const cacheKey = new Request(`${origin}/__calendar_cache`);
+    await caches.default.put(
+      cacheKey,
+      new Response(JSON.stringify(payload), {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": `public, max-age=${CALENDAR_EDGE_CACHE_TTL_S}`,
+        },
+      }),
+    );
+  } catch {
+    // Ignore cache write failures and keep serving in-memory data.
   }
 }
 
