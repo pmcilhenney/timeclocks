@@ -5,6 +5,21 @@ function toDataUri(photoBase64) {
   return `data:image/png;base64,${photoBase64}`;
 }
 
+function formatPhoneNumber(value) {
+  const digits = String(value || "").replace(/\D/g, "");
+  if (!digits) return "";
+
+  if (digits.length === 11 && digits.startsWith("1")) {
+    return formatPhoneNumber(digits.slice(1));
+  }
+
+  if (digits.length === 10) {
+    return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+  }
+
+  return String(value || "").trim();
+}
+
 function firstPhoneHref(phones) {
   const raw = Array.isArray(phones) ? phones.find(Boolean) : "";
   const normalized = String(raw || "").replace(/[^\d+]/g, "");
@@ -17,17 +32,62 @@ function firstEmailHref(emails) {
 }
 
 export function renderContactsPage({ contacts = [] } = {}) {
+  const normalizedContacts = contacts
+    .map((contact) => {
+      const phones = Array.isArray(contact.phones)
+        ? Array.from(new Set(contact.phones.map((phone) => formatPhoneNumber(phone)).filter(Boolean)))
+        : [];
+      const emails = Array.isArray(contact.emails)
+        ? Array.from(new Set(contact.emails.map((email) => String(email || "").trim()).filter(Boolean)))
+        : [];
+      const name = String(contact.name || "").trim();
+      const subtitle = String(contact.subtitle || "").trim();
+      const company = String(contact.company || "").trim();
+      const rawGroup = String(contact.group || "").trim();
+      const lowerGroup = rawGroup.toLowerCase();
+      const lowerName = name.toLowerCase();
+
+      if (!name) return null;
+      if (!phones.length && !emails.length) return null;
+      if (
+        ["all admin phones", "duty phones", "hospitals", "logistics"].includes(lowerName) ||
+        ["all admin phones", "duty phones", "hospitals", "logistics"].includes(lowerGroup)
+      ) {
+        return null;
+      }
+
+      const displayGroup =
+        lowerGroup === "hospital"
+          ? "Hospitals"
+          : rawGroup || subtitle || company || "Contacts";
+
+      return {
+        id: String(contact.id || ""),
+        name,
+        subtitle: subtitle || company || "GCEMS contact",
+        group: displayGroup,
+        company,
+        phones,
+        emails,
+        photoUrl: toDataUri(contact.photoBase64),
+        phoneHref: firstPhoneHref(phones),
+        emailHref: firstEmailHref(emails),
+      };
+    })
+    .filter(Boolean);
+
   const payload = JSON.stringify(
-    contacts.map((contact) => ({
-      id: String(contact.id || ""),
-      name: String(contact.name || ""),
-      subtitle: String(contact.subtitle || ""),
-      group: String(contact.group || ""),
-      phones: Array.isArray(contact.phones) ? contact.phones : [],
-      emails: Array.isArray(contact.emails) ? contact.emails : [],
-      photoUrl: toDataUri(contact.photoBase64),
-      phoneHref: firstPhoneHref(contact.phones),
-      emailHref: firstEmailHref(contact.emails),
+    normalizedContacts.map((contact) => ({
+      id: contact.id,
+      name: contact.name,
+      subtitle: contact.subtitle,
+      group: contact.group,
+      company: contact.company,
+      phones: contact.phones,
+      emails: contact.emails,
+      photoUrl: contact.photoUrl,
+      phoneHref: contact.phoneHref,
+      emailHref: contact.emailHref,
     })),
   ).replaceAll("<", "\\u003c");
 
@@ -231,7 +291,17 @@ export function renderContactsPage({ contacts = [] } = {}) {
     const gridEl = document.getElementById('contactGrid');
     const emptyEl = document.getElementById('contactEmpty');
 
-    const groups = Array.from(new Set(contacts.map((contact) => contact.group).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+    const preferredGroups = ['Logistics', 'All Admin Phones', 'Hospitals', 'Duty Phones'];
+    const groups = Array.from(new Set(contacts.map((contact) => contact.group).filter(Boolean))).sort((a, b) => {
+      const leftIndex = preferredGroups.indexOf(a);
+      const rightIndex = preferredGroups.indexOf(b);
+      if (leftIndex !== -1 || rightIndex !== -1) {
+        if (leftIndex === -1) return 1;
+        if (rightIndex === -1) return -1;
+        return leftIndex - rightIndex;
+      }
+      return a.localeCompare(b);
+    });
     for (const group of groups) {
       const option = document.createElement('option');
       option.value = group;
@@ -245,7 +315,7 @@ export function renderContactsPage({ contacts = [] } = {}) {
       const visible = contacts.filter((contact) => {
         const groupMatch = selectedGroup === 'all' || contact.group === selectedGroup;
         if (!groupMatch) return false;
-        const haystack = [contact.name, contact.subtitle, contact.group, ...(contact.phones || []), ...(contact.emails || [])].join(' ').toLowerCase();
+        const haystack = [contact.name, contact.subtitle, contact.group, contact.company, ...(contact.phones || []), ...(contact.emails || [])].join(' ').toLowerCase();
         return !query || haystack.includes(query);
       });
 

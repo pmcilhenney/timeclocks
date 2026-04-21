@@ -32,6 +32,7 @@ export function renderLandingPage({
   const monthlyImageUrl = `${origin}/monthly-image`;
   const refresherIconUrl = `${origin}/refresher-icon`;
   const contactsIconUrl = `${origin}/contacts-icon`;
+  const stationDirectoryIconUrl = "https://records.gcemstrainingacademy.org/images/gcems_logo.png";
   const eventCards = renderEventCards(events);
   const refresherScheduleMarkup = renderRefresherSchedule(refresherEvents);
   const divertMarkup = renderDivertSection(divertStatus, origin);
@@ -886,7 +887,7 @@ export function renderLandingPage({
             <summary>
               <div class="quick-top">
                 <div class="logo-wrap">
-                  <img src="https://www.gc-ems.com/images/main.png" alt="Station Directory shortcut" />
+                  <img src="${stationDirectoryIconUrl}" alt="Station Directory shortcut" />
                 </div>
                 <div class="quick-copy">
                   <h3>Station Directory</h3>
@@ -908,7 +909,7 @@ export function renderLandingPage({
       </div>
     </section>
 
-    <section class="section" id="station-directory">
+    <section class="section">
       <div class="section-card">
         <div class="section-head">
           <h2>Training</h2>
@@ -944,7 +945,7 @@ export function renderLandingPage({
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="station-directory">
       <div class="section-card">
         <div class="section-head">
           <h2>Upcoming Events</h2>
@@ -1224,6 +1225,18 @@ function renderHospitalCards(items, origin, options = {}) {
         </article>`;
       }
 
+      const phoneMarkup =
+        Array.isArray(item.phones) && item.phones.length
+          ? item.phones
+              .map(
+                (phone) =>
+                  `<p class="status-line hospital-phone"><strong>${escapeHtml(phone.label)}:</strong> ${escapeHtml(
+                    phone.display,
+                  )}</p>`,
+              )
+              .join("")
+          : `<p class="status-line hospital-phone">Phone not listed</p>`;
+
       return `<article class="status-card hospital-card ${escapeHtml(item.tone)}" style="${toneCardStyle}" data-hospital-id="${escapeHtml(
         String(item.id),
       )}" role="button" tabindex="0" aria-label="Open hospital details for ${escapeHtml(item.facility)}">
@@ -1233,7 +1246,7 @@ function renderHospitalCards(items, origin, options = {}) {
             <span class="status-tone ${escapeHtml(item.tone)}" style="${toneChipStyle}">${escapeHtml(toneLabel)}</span>
           </div>
           <h3>${escapeHtml(item.facility)}</h3>
-          <p class="status-line hospital-phone">${escapeHtml(item.phoneDisplay || "Phone not listed")}</p>
+          ${phoneMarkup}
           <p class="status-line status-line-detail hospital-note">${escapeHtml(item.detail)}</p>
         </div>
       </article>`;
@@ -1295,20 +1308,33 @@ function renderHospitalScript(divertStatus, origin) {
     function renderHospitalDetail(item) {
       drawerTitleEl.textContent = item.facility;
       drawerSubtitleEl.textContent = item.county + ' County';
+      const phoneRows = Array.isArray(item.phones) && item.phones.length
+        ? item.phones.map((phone) =>
+            '<div><strong>' + escapeHtmlJs(phone.label) + ':</strong> ' + escapeHtmlJs(phone.display) + '</div>'
+          ).join('')
+        : '<div><strong>Phone:</strong> Phone not listed</div>';
+      const callButtons = Array.isArray(item.phones) && item.phones.length
+        ? item.phones
+            .filter((phone) => phone.href)
+            .map((phone) =>
+              '<a class="button secondary" href="' + phone.href + '">Call ' + escapeHtmlJs(phone.label) + '</a>'
+            )
+            .join('')
+        : '';
       drawerBodyEl.innerHTML =
         '<div class="drawer-card">' +
           '<h3>Current Status</h3>' +
           '<div class="drawer-details">' +
             '<div><strong>Status:</strong> ' + escapeHtmlJs(item.statusLabel) + '</div>' +
             '<div><strong>County:</strong> ' + escapeHtmlJs(item.county) + '</div>' +
-            '<div><strong>Phone:</strong> ' + escapeHtmlJs(item.phoneDisplay || 'Phone not listed') + '</div>' +
+            phoneRows +
             '<div><strong>Notes:</strong> ' + escapeHtmlJs(item.detail) + '</div>' +
           '</div>' +
         '</div>' +
         '<div class="drawer-card">' +
           '<h3>Actions</h3>' +
           '<div class="status-actions">' +
-            (item.phoneHref ? '<a class="button secondary" href="' + item.phoneHref + '">Call Hospital</a>' : '') +
+            callButtons +
             '<a class="button secondary" href="' + mapHref(item.erQuery || item.mapQuery) + '" target="_blank" rel="noopener">Open Map</a>' +
             '<a class="button secondary" href="https://njdivert.juvare.com" target="_blank" rel="noopener">Open Juvare</a>' +
           '</div>' +
@@ -1352,11 +1378,14 @@ function renderHospitalScript(divertStatus, origin) {
 
         listEl.innerHTML = items.map((item) => {
           const toneLabel = item.tone === 'critical' ? 'Divert' : item.tone === 'warning' ? 'Advisory' : 'Normal';
+          const phoneText = Array.isArray(item.phones) && item.phones.length
+            ? item.phones.map((phone) => escapeHtmlJs(phone.label + ': ' + phone.display)).join('<br />')
+            : 'Phone not listed';
           return '<div class="drawer-list-item">' +
             '<div class="status-tone ' + (item.tone === 'normal' ? 'normal' : '') + '">' + toneLabel + '</div>' +
             '<h4>' + escapeHtmlJs(item.facility) + '</h4>' +
             '<p>' + escapeHtmlJs(item.county) + ' County · ' + escapeHtmlJs(item.statusLabel) + '</p>' +
-            '<p><strong>' + escapeHtmlJs(item.phoneDisplay || 'Phone not listed') + '</strong></p>' +
+            '<p><strong>' + phoneText + '</strong></p>' +
             '<p>' + escapeHtmlJs(item.detail) + '</p>' +
             '<div class="status-actions">' +
               '<button class="button" type="button" data-full-hospital-id="' + escapeHtmlJs(String(item.id)) + '">Open Details</button>' +
@@ -1487,7 +1516,8 @@ function renderHospitalStyles() {
     .status-line-meta { font-weight:700; color:#3e5167; }
     .status-line-status { margin-top:2px; font-weight:700; color:#14365a; }
     .status-line-detail { margin-top:2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-    .hospital-phone { margin-top:4px; font-size:12px; font-weight:700; color:#1f5ea7; }
+    .hospital-phone { margin-top:4px; font-size:12px; font-weight:700; color:#1f5ea7; line-height:1.35; }
+    .hospital-phone strong { color:#14365a; }
     .status-line.wallboard-status { font-size:14px; font-weight:800; color:#14365a; line-height:1.25; margin-bottom:4px; }
     .status-line.wallboard-reason { font-size:13px; line-height:1.35; min-height:36px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     .status-line strong { color:#1f2a36; }

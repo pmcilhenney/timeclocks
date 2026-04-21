@@ -431,6 +431,7 @@ async function fetchContactsFeed(now) {
       name: cleanText(item.name || ""),
       subtitle: cleanText(item.subtitle || ""),
       group: cleanText(item.group || ""),
+      company: cleanText(item.company || ""),
       phones: Array.isArray(item.phones) ? item.phones.map((phone) => cleanText(phone)).filter(Boolean) : [],
       emails: Array.isArray(item.emails) ? item.emails.map((email) => cleanText(email)).filter(Boolean) : [],
       photoBase64: cleanText(item.photoBase64 || ""),
@@ -796,12 +797,15 @@ function normalizeDivertStatusItem(item, hospitalPhoneMap = new Map()) {
   const comments = cleanText(item.comments || "");
   const colorCode = cleanText(item.colorCode || "GREEN").toUpperCase();
 
-  const phoneDisplay = lookupHospitalPhone(facility, hospitalPhoneMap) || "Phone not listed";
-  const phoneHref = toPhoneHref(phoneDisplay);
-
   if (!facility || !status) {
     return null;
   }
+
+  const phones = lookupHospitalPhones(facility, hospitalPhoneMap);
+  const phoneDisplay = phones.length
+    ? phones.map((entry) => `${entry.label}: ${entry.display}`).join(" • ")
+    : "Phone not listed";
+  const primaryPhone = phones.find((entry) => entry.href) || null;
 
   return {
     id: cleanText(item.id || facility),
@@ -816,8 +820,9 @@ function normalizeDivertStatusItem(item, hospitalPhoneMap = new Map()) {
     brand: inferHospitalBrand(facility),
     statusLabel: [status, reason].filter(Boolean).join(" • "),
     detail: comments || "No additional notes provided.",
+    phones,
     phoneDisplay,
-    phoneHref,
+    phoneHref: primaryPhone?.href || "",
     mapQuery: `${facility}, ${county} County, NJ`,
     erQuery: `${facility} emergency room, ${county} County, NJ`,
   };
@@ -856,33 +861,77 @@ function buildHospitalPhoneMap(contacts) {
 
   for (const contact of contacts) {
     if (String(contact.group || "").toLowerCase() !== "hospital") continue;
-    if (!Array.isArray(contact.phones) || !contact.phones.length) continue;
-    addHospitalPhoneAlias(map, String(contact.name || ""), contact.phones);
+    const phoneEntries = Array.isArray(contact.phones)
+      ? contact.phones
+          .map((phone) => buildHospitalPhoneEntry(contact, phone))
+          .filter(Boolean)
+      : [];
+
+    if (!phoneEntries.length) continue;
+
+    const aliases = new Set([
+      String(contact.company || ""),
+      String(contact.name || ""),
+    ]);
+
+    for (const alias of aliases) {
+      addHospitalPhoneAlias(map, alias, phoneEntries);
+    }
   }
 
-  addHospitalPhoneAlias(map, "Cooper University Hospital", map.get(normalizeKey("Cooper Emergency Department")) || []);
-  addHospitalPhoneAlias(map, "Jefferson Cherry Hill Hospital", map.get(normalizeKey("Jefferson Cherry Hill")) || []);
-  addHospitalPhoneAlias(map, "Jefferson Stratford Hospital", map.get(normalizeKey("Jefferson Stratford")) || []);
-  addHospitalPhoneAlias(map, "Inspira Medical Center Mullica Hill", map.get(normalizeKey("Inspira - Mullica Hill")) || []);
-  addHospitalPhoneAlias(map, "Inspira Medical Center Vineland", map.get(normalizeKey("Inspira Vineland")) || []);
-  addHospitalPhoneAlias(map, "Inspira Medical Center Elmer", map.get(normalizeKey("Inspira Elmer")) || []);
-  addHospitalPhoneAlias(map, "Virtua Our Lady of Lourdes Hospital", map.get(normalizeKey("Virtua Our Lady of Lourdes")) || []);
-  addHospitalPhoneAlias(map, "Virtua Voorhees Hospital", map.get(normalizeKey("Virtua Voorhees")) || []);
+  copyHospitalPhoneAlias(map, "Cooper University Hospital", "Cooper Emergency Department");
+  copyHospitalPhoneAlias(map, "Cooper University Hospital", "Cooper TRAUMA");
+  copyHospitalPhoneAlias(map, "Jefferson Cherry Hill Hospital", "Jefferson Cherry Hill");
+  copyHospitalPhoneAlias(map, "Jefferson Stratford Hospital", "Jefferson Stratford");
+  copyHospitalPhoneAlias(map, "Jefferson Washington Township Hospital", "Jefferson Washington Twp");
+  copyHospitalPhoneAlias(map, "Inspira Medical Center Mullica Hill", "Inspira - Mullica Hill");
+  copyHospitalPhoneAlias(map, "Inspira Medical Center Vineland", "Inspira Vineland");
+  copyHospitalPhoneAlias(map, "Inspira Medical Center Elmer", "Inspira Elmer");
+  copyHospitalPhoneAlias(map, "Inspira Woodbury SED", "Inspira Woodbury");
+  copyHospitalPhoneAlias(map, "Virtua Our Lady of Lourdes Hospital", "Virtua Our Lady of Lourdes");
+  copyHospitalPhoneAlias(map, "Virtua Voorhees Hospital", "Virtua Voorhees");
 
   return map;
+}
+
+function buildHospitalPhoneEntry(contact, phone) {
+  const display = formatPhoneDisplay(phone);
+  const href = toPhoneHref(phone);
+  if (!display && !href) return null;
+
+  return {
+    label: cleanText(contact.name || "Hospital"),
+    display: display || cleanText(phone || ""),
+    href,
+  };
 }
 
 function addHospitalPhoneAlias(map, name, phones) {
   const normalizedName = normalizeKey(name);
   const cleanPhones = Array.isArray(phones) ? phones.filter(Boolean) : [];
   if (!normalizedName || !cleanPhones.length) return;
-  if (!map.has(normalizedName)) {
-    map.set(normalizedName, cleanPhones[0]);
+
+  const existing = map.get(normalizedName) || [];
+  const seen = new Set(existing.map((entry) => `${entry.label}|${entry.display}|${entry.href}`));
+
+  for (const phone of cleanPhones) {
+    const key = `${phone.label}|${phone.display}|${phone.href}`;
+    if (!seen.has(key)) {
+      existing.push(phone);
+      seen.add(key);
+    }
   }
+
+  map.set(normalizedName, existing);
 }
 
-function lookupHospitalPhone(facility, hospitalPhoneMap) {
-  return hospitalPhoneMap.get(normalizeKey(facility)) || "";
+function copyHospitalPhoneAlias(map, targetName, sourceName) {
+  const sourcePhones = map.get(normalizeKey(sourceName)) || [];
+  addHospitalPhoneAlias(map, targetName, sourcePhones);
+}
+
+function lookupHospitalPhones(facility, hospitalPhoneMap) {
+  return hospitalPhoneMap.get(normalizeKey(facility)) || [];
 }
 
 function normalizeKey(value) {
@@ -895,6 +944,21 @@ function normalizeKey(value) {
 function toPhoneHref(value) {
   const normalized = String(value || "").replace(/[^\d+]/g, "");
   return normalized ? `tel:${normalized}` : "";
+}
+
+function formatPhoneDisplay(value) {
+  const digits = String(value || "").replace(/\D/g, "");
+  if (!digits) return "";
+
+  if (digits.length === 11 && digits.startsWith("1")) {
+    return formatPhoneDisplay(digits.slice(1));
+  }
+
+  if (digits.length === 10) {
+    return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+  }
+
+  return cleanText(value || "");
 }
 
 function renderEventsPage(events) {
