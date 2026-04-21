@@ -1175,12 +1175,11 @@ function renderHospitalCards(items, origin, options = {}) {
         <div class="status-pill-shell">
           ${logoMarkup}
           <div class="status-pill-copy">
-            <h3>${escapeHtml(item.facility)}</h3>
             <div class="status-pill-topline">
-              <span class="status-tone">${escapeHtml(toneLabel)}</span>
+              <span class="status-tone ${escapeHtml(item.tone)}">${escapeHtml(toneLabel)}</span>
             </div>
+            <h3>${escapeHtml(item.facility)}</h3>
           </div>
-          <span class="status-pill-indicator" aria-hidden="true">›</span>
         </div>
       </button>`;
     })
@@ -1410,24 +1409,21 @@ function renderHospitalStyles() {
     .status-card.wallboard .status-logo { width:72px; height:72px; border-radius:18px; padding:8px; }
     .status-logo img { width:100%; height:100%; object-fit:contain; display:block; }
     .status-copy { min-width:0; }
-    .status-pill-button { width:100%; padding:0; border:1px solid #dbe3ee; border-radius:28px; background:#ffffff; box-shadow:0 10px 24px rgba(13,37,64,0.08); overflow:hidden; cursor:pointer; text-align:left; transition:transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease; appearance:none; -webkit-appearance:none; font:inherit; color:inherit; }
-    .status-pill-button.normal { border-color:#7fd596; background:linear-gradient(135deg,#f4fff7 0%,#ffffff 82%); }
-    .status-pill-button.critical { border-color:#f0a0a0; background:linear-gradient(135deg,#fff5f5 0%,#ffffff 82%); }
-    .status-pill-button.warning { border-color:#f1c37a; background:linear-gradient(135deg,#fff8ee 0%,#ffffff 82%); }
+    .status-pill-button { width:100%; padding:0; border:1px solid #dbe3ee; border-radius:18px; background:linear-gradient(180deg,#ffffff 0%,#fbfcff 100%); box-shadow:0 10px 20px rgba(13,37,64,0.04); overflow:hidden; cursor:pointer; text-align:left; transition:transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; appearance:none; -webkit-appearance:none; font:inherit; color:inherit; }
+    .status-pill-button.normal { border-color:#dbe3ee; }
+    .status-pill-button.critical { border-color:#f1c1c1; }
+    .status-pill-button.warning { border-color:#f3d6b0; }
     .status-pill-button:hover,
-    .status-pill-button:focus-visible { transform:translateY(-2px) scale(1.01); box-shadow:0 18px 36px rgba(13,37,64,0.16); outline:none; }
-    .status-pill-shell { display:grid; grid-template-columns:60px minmax(0,1fr) 14px; gap:14px; align-items:center; padding:14px 16px; }
+    .status-pill-button:focus-visible { transform:translateY(-2px); box-shadow:0 16px 28px rgba(13,37,64,0.1); outline:none; }
+    .status-pill-shell { display:grid; grid-template-columns:60px minmax(0,1fr); gap:12px; align-items:center; padding:12px; }
     .status-pill-copy { min-width:0; }
-    .status-pill-topline { display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; }
-    .status-pill-button h3 { margin:0; color:#14365a; font-size:15px; line-height:1.2; letter-spacing:-0.01em; }
-    .status-pill-button .status-logo { width:60px; height:60px; border-radius:18px; box-shadow:0 8px 18px rgba(20,54,90,0.08); }
-    .status-pill-button .status-tone { margin:0; padding:7px 12px; font-size:11px; letter-spacing:0.06em; box-shadow:inset 0 -1px 0 rgba(255,255,255,0.16); }
-    .status-pill-button.normal .status-tone { background:#1fb255; color:#ffffff; }
-    .status-pill-button.critical .status-tone { background:#d53a3a; color:#ffffff; }
-    .status-pill-button.warning .status-tone { background:#d08924; color:#ffffff; }
-    .status-pill-indicator { color:#14365a; font-size:24px; line-height:1; opacity:0.38; transition:transform 0.18s ease, opacity 0.18s ease; }
-    .status-pill-button:hover .status-pill-indicator,
-    .status-pill-button:focus-visible .status-pill-indicator { opacity:0.72; transform:translateX(2px); }
+    .status-pill-topline { display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+    .status-pill-button h3 { margin:0; color:#14365a; font-size:18px; line-height:1.15; }
+    .status-pill-button .status-logo { width:60px; height:60px; border-radius:16px; }
+    .status-pill-button .status-tone { margin:0; padding:5px 9px; font-size:11px; letter-spacing:0.04em; }
+    .status-pill-button .status-tone.normal { background:#27c05d; color:#fff; }
+    .status-pill-button .status-tone.critical { background:#d53a3a; color:#fff; }
+    .status-pill-button .status-tone.warning { background:#d08924; color:#fff; }
     .status-card h3 { margin:0 0 4px; color:#14365a; font-size:15px; line-height:1.2; }
     .status-card.wallboard h3 { font-size:21px; margin:0 0 8px; line-height:1.08; letter-spacing:-0.03em; min-height:68px; }
     .status-line { margin:0; color:#5e6977; font-size:12px; line-height:1.38; }
@@ -1466,10 +1462,10 @@ function renderHospitalStyles() {
       .status-logo { width:60px; height:60px; border-radius:16px; }
       .status-card.wallboard { min-height:unset; }
       .status-card.wallboard h3 { font-size:18px; min-height:unset; }
-      .status-pill-button { border-radius:22px; }
-      .status-pill-shell { grid-template-columns:52px minmax(0,1fr) 12px; gap:10px; padding:12px; }
-      .status-pill-button .status-logo { width:52px; height:52px; border-radius:16px; }
-      .status-pill-indicator { font-size:20px; }
+      .status-pill-button { border-radius:18px; }
+      .status-pill-shell { grid-template-columns:52px minmax(0,1fr); gap:10px; padding:12px; }
+      .status-pill-button .status-logo { width:52px; height:52px; border-radius:14px; }
+      .status-pill-button h3 { font-size:16px; }
     }
   `;
 }
