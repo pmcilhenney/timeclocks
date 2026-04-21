@@ -1,14 +1,18 @@
 import { renderDirectoryPage, escapeHtml } from "./directory-page.js";
+import { renderContactsPage } from "./contacts-page.js";
 import { renderLandingPage, renderHospitalStatusPage } from "./landing-page.js";
 
 const CALENDAR_FEED_URL =
   "https://secure4.aladtec.com/gcems/index.php?action=ical_sync&utc=1&uid=TfxPiEfZiXd3do9KK99y6srVltfp0NnTFiCHitAgxtlVkbwYdwv2ZHtzYJZ3kGGjkHzJi4MWmJvVW4PvJu8U8qamuPwhmCy4Llve305";
 const DIVERT_FEED_URL = "https://njdivert.juvare.com/njdivert.juvare.com.json";
+const CONTACTS_FEED_URL = "https://alertsapp.gcemstrainingacademy.org/directory";
 const CALENDAR_CACHE_TTL_MS = 15 * 60 * 1000;
 const CALENDAR_RETRY_BACKOFF_MS = 5 * 60 * 1000;
 const CALENDAR_EDGE_CACHE_TTL_S = 30 * 60;
 const DIVERT_CACHE_TTL_MS = 5 * 60 * 1000;
 const DIVERT_RETRY_BACKOFF_MS = 2 * 60 * 1000;
+const CONTACTS_CACHE_TTL_MS = 15 * 60 * 1000;
+const CONTACTS_RETRY_BACKOFF_MS = 2 * 60 * 1000;
 const STREETVIEW_REFRESH_MS = 30 * 24 * 60 * 60 * 1000;
 
 let calendarCache = {
@@ -20,6 +24,12 @@ let calendarCache = {
 
 let divertCache = {
   data: null,
+  fetchedAt: 0,
+  lastAttemptAt: 0,
+};
+
+let contactsCache = {
+  data: [],
   fetchedAt: 0,
   lastAttemptAt: 0,
 };
@@ -95,6 +105,15 @@ export default {
       });
     }
 
+    if (request.method === "GET" && url.pathname === "/contacts-icon") {
+      return new Response(contactsIconResponseBytes(), {
+        headers: {
+          "Content-Type": "image/png",
+          "Cache-Control": "public, max-age=604800",
+        },
+      });
+    }
+
     if (request.method === "GET" && url.pathname.startsWith("/hospital-icon/")) {
       const brand = url.pathname.split("/").pop() || "";
       const bytes = hospitalIconResponseBytes(brand);
@@ -114,6 +133,16 @@ export default {
     if (request.method === "GET" && url.pathname === "/events") {
       const calendar = await fetchCalendarEvents(now, url.origin);
       return new Response(renderEventsPage(calendar.events), {
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    if (request.method === "GET" && url.pathname === "/contacts") {
+      const contacts = await fetchContactsFeed(now);
+      return new Response(renderContactsPage({ contacts }), {
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
@@ -271,6 +300,11 @@ function hospitalIconResponseBytes(brand) {
   return base64 ? Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)) : null;
 }
 
+function contactsIconResponseBytes() {
+  const base64 = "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";
+  return Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+}
+
 function getScheduledImage(now) {
   let selectedImage = SCHEDULE[0].image;
 
@@ -322,6 +356,7 @@ async function fetchDivertStatus(now) {
   divertCache.lastAttemptAt = nowMs;
 
   try {
+    const contacts = await fetchContactsFeed(now);
     const response = await fetch(DIVERT_FEED_URL, {
       headers: {
         Accept: "application/json,text/plain;q=0.9,*/*;q=0.8",
@@ -341,7 +376,7 @@ async function fetchDivertStatus(now) {
       return divertCache.data;
     }
 
-    const data = normalizeDivertFeed(payload);
+    const data = normalizeDivertFeed(payload, contacts);
 
     divertCache = {
       data,
@@ -352,6 +387,64 @@ async function fetchDivertStatus(now) {
     return data;
   } catch {
     return divertCache.data;
+  }
+}
+
+async function fetchContactsFeed(now) {
+  const nowMs = now.getTime();
+  const cacheAge = nowMs - contactsCache.fetchedAt;
+  const attemptAge = nowMs - contactsCache.lastAttemptAt;
+
+  if (contactsCache.data.length && cacheAge < CONTACTS_CACHE_TTL_MS) {
+    return contactsCache.data;
+  }
+
+  if (attemptAge < CONTACTS_RETRY_BACKOFF_MS) {
+    return contactsCache.data;
+  }
+
+  contactsCache.lastAttemptAt = nowMs;
+
+  try {
+    const response = await fetch(CONTACTS_FEED_URL, {
+      headers: {
+        Accept: "application/json,text/plain;q=0.9,*/*;q=0.8",
+        "User-Agent": "Mozilla/5.0 (compatible; GCEMSWorker/1.0; +https://ceu-image.gcemstrainingacademy.org)",
+      },
+      cf: {
+        cacheTtl: 300,
+        cacheEverything: true,
+      },
+    });
+
+    if (!response.ok) {
+      return contactsCache.data;
+    }
+
+    const payload = await response.json();
+    if (!Array.isArray(payload)) {
+      return contactsCache.data;
+    }
+
+    const data = payload.map((item) => ({
+      id: cleanText(item.id || ""),
+      name: cleanText(item.name || ""),
+      subtitle: cleanText(item.subtitle || ""),
+      group: cleanText(item.group || ""),
+      phones: Array.isArray(item.phones) ? item.phones.map((phone) => cleanText(phone)).filter(Boolean) : [],
+      emails: Array.isArray(item.emails) ? item.emails.map((email) => cleanText(email)).filter(Boolean) : [],
+      photoBase64: cleanText(item.photoBase64 || ""),
+    }));
+
+    contactsCache = {
+      data,
+      fetchedAt: nowMs,
+      lastAttemptAt: nowMs,
+    };
+
+    return data;
+  } catch {
+    return contactsCache.data;
   }
 }
 
@@ -645,9 +738,10 @@ function isRefresherClass(event) {
   return /emt refresher [abc] class/i.test(String(event.title || ""));
 }
 
-function normalizeDivertFeed(payload) {
+function normalizeDivertFeed(payload, contacts = []) {
+  const hospitalPhoneMap = buildHospitalPhoneMap(contacts);
   const statuses = payload.statuses
-    .map((item) => normalizeDivertStatusItem(item))
+    .map((item) => normalizeDivertStatusItem(item, hospitalPhoneMap))
     .filter(Boolean);
   const allItems = statuses
     .slice()
@@ -694,13 +788,16 @@ function normalizeDivertFeed(payload) {
   };
 }
 
-function normalizeDivertStatusItem(item) {
+function normalizeDivertStatusItem(item, hospitalPhoneMap = new Map()) {
   const facility = cleanText(item.resourceName || "");
   const county = cleanText(item.county || "");
   const status = cleanText(item.edStatus || "");
   const reason = cleanText(item.edStatusReason || "");
   const comments = cleanText(item.comments || "");
   const colorCode = cleanText(item.colorCode || "GREEN").toUpperCase();
+
+  const phoneDisplay = lookupHospitalPhone(facility, hospitalPhoneMap) || "Phone not listed";
+  const phoneHref = toPhoneHref(phoneDisplay);
 
   if (!facility || !status) {
     return null;
@@ -719,6 +816,8 @@ function normalizeDivertStatusItem(item) {
     brand: inferHospitalBrand(facility),
     statusLabel: [status, reason].filter(Boolean).join(" • "),
     detail: comments || "No additional notes provided.",
+    phoneDisplay,
+    phoneHref,
     mapQuery: `${facility}, ${county} County, NJ`,
     erQuery: `${facility} emergency room, ${county} County, NJ`,
   };
@@ -750,6 +849,52 @@ function mapDivertToneRank(colorCode) {
   if (["RED", "BLACK"].includes(colorCode)) return 0;
   if (["ORANGE", "YELLOW", "PURPLE", "BLUE", "WHITE"].includes(colorCode)) return 1;
   return 2;
+}
+
+function buildHospitalPhoneMap(contacts) {
+  const map = new Map();
+
+  for (const contact of contacts) {
+    if (String(contact.group || "").toLowerCase() !== "hospital") continue;
+    if (!Array.isArray(contact.phones) || !contact.phones.length) continue;
+    addHospitalPhoneAlias(map, String(contact.name || ""), contact.phones);
+  }
+
+  addHospitalPhoneAlias(map, "Cooper University Hospital", map.get(normalizeKey("Cooper Emergency Department")) || []);
+  addHospitalPhoneAlias(map, "Jefferson Cherry Hill Hospital", map.get(normalizeKey("Jefferson Cherry Hill")) || []);
+  addHospitalPhoneAlias(map, "Jefferson Stratford Hospital", map.get(normalizeKey("Jefferson Stratford")) || []);
+  addHospitalPhoneAlias(map, "Inspira Medical Center Mullica Hill", map.get(normalizeKey("Inspira - Mullica Hill")) || []);
+  addHospitalPhoneAlias(map, "Inspira Medical Center Vineland", map.get(normalizeKey("Inspira Vineland")) || []);
+  addHospitalPhoneAlias(map, "Inspira Medical Center Elmer", map.get(normalizeKey("Inspira Elmer")) || []);
+  addHospitalPhoneAlias(map, "Virtua Our Lady of Lourdes Hospital", map.get(normalizeKey("Virtua Our Lady of Lourdes")) || []);
+  addHospitalPhoneAlias(map, "Virtua Voorhees Hospital", map.get(normalizeKey("Virtua Voorhees")) || []);
+
+  return map;
+}
+
+function addHospitalPhoneAlias(map, name, phones) {
+  const normalizedName = normalizeKey(name);
+  const cleanPhones = Array.isArray(phones) ? phones.filter(Boolean) : [];
+  if (!normalizedName || !cleanPhones.length) return;
+  if (!map.has(normalizedName)) {
+    map.set(normalizedName, cleanPhones[0]);
+  }
+}
+
+function lookupHospitalPhone(facility, hospitalPhoneMap) {
+  return hospitalPhoneMap.get(normalizeKey(facility)) || "";
+}
+
+function normalizeKey(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function toPhoneHref(value) {
+  const normalized = String(value || "").replace(/[^\d+]/g, "");
+  return normalized ? `tel:${normalized}` : "";
 }
 
 function renderEventsPage(events) {

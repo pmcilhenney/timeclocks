@@ -28,8 +28,10 @@ export function renderLandingPage({
   divertStatus = null,
 }) {
   const directoryUrl = `${origin}/directory`;
+  const contactsUrl = `${origin}/contacts`;
   const monthlyImageUrl = `${origin}/monthly-image`;
   const refresherIconUrl = `${origin}/refresher-icon`;
+  const contactsIconUrl = `${origin}/contacts-icon`;
   const eventCards = renderEventCards(events);
   const refresherScheduleMarkup = renderRefresherSchedule(refresherEvents);
   const divertMarkup = renderDivertSection(divertStatus, origin);
@@ -116,7 +118,7 @@ export function renderLandingPage({
     }
     .quick-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 16px;
       padding: 20px;
     }
@@ -163,6 +165,9 @@ export function renderLandingPage({
     }
     .logo-wrap.county {
       background: linear-gradient(135deg, #fff4df 0%, #f9fbff 100%);
+    }
+    .logo-wrap.contacts {
+      background: linear-gradient(135deg, #fffdf9 0%, #eef4ff 100%);
     }
     .logo-wrap.ems1 {
       background: linear-gradient(135deg, #1d64c0 0%, #2f86ef 100%);
@@ -676,14 +681,6 @@ export function renderLandingPage({
     .drawer-details strong {
       color: var(--ink);
     }
-    .drawer-photo {
-      display: block;
-      width: 100%;
-      height: 220px;
-      object-fit: cover;
-      border-radius: 16px;
-      background: linear-gradient(135deg, rgba(20,54,90,0.9), rgba(26,95,180,0.78));
-    }
     .drawer-list {
       display: grid;
       gap: 12px;
@@ -861,11 +858,57 @@ export function renderLandingPage({
               </div>
             </div>
           </details>
+
+          <details class="quick-card">
+            <summary>
+              <div class="quick-top">
+                <div class="logo-wrap contacts">
+                  <img src="${contactsIconUrl}" alt="GCEMS Contacts icon" />
+                </div>
+                <div class="quick-copy">
+                  <h3>GCEMS Contacts</h3>
+                  <p>Open the live browser directory generated from the current GCEMS contacts feed.</p>
+                </div>
+              </div>
+            </summary>
+            <div class="quick-body">
+              <div class="quick-meta">
+                <span class="quick-chip">Live Directory</span>
+                <span class="quick-chip">Phone and Email</span>
+              </div>
+              <div class="button-row">
+                <a class="button" href="${contactsUrl}" target="_blank" rel="noopener">Open Contacts</a>
+              </div>
+            </div>
+          </details>
+
+          <details class="quick-card">
+            <summary>
+              <div class="quick-top">
+                <div class="logo-wrap">
+                  <img src="https://www.gc-ems.com/images/main.png" alt="Station Directory shortcut" />
+                </div>
+                <div class="quick-copy">
+                  <h3>Station Directory</h3>
+                  <p>Jump directly to the embedded station and unit directory further down the landing page.</p>
+                </div>
+              </div>
+            </summary>
+            <div class="quick-body">
+              <div class="quick-meta">
+                <span class="quick-chip">Jump Link</span>
+                <span class="quick-chip">Stations and Units</span>
+              </div>
+              <div class="button-row">
+                <a class="button" href="#station-directory">Jump to Station Directory</a>
+              </div>
+            </div>
+          </details>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="station-directory">
       <div class="section-card">
         <div class="section-head">
           <h2>Training</h2>
@@ -1152,6 +1195,18 @@ function renderHospitalCards(items, origin, options = {}) {
     .map((item) => {
       const toneLabel =
         item.tone === "critical" ? "Divert" : item.tone === "warning" ? "Advisory" : "Normal";
+      const toneCardStyle =
+        item.tone === "critical"
+          ? "border-color:#f1c1c1;background:linear-gradient(180deg,#ffffff 0%,#fff8f8 100%);"
+          : item.tone === "warning"
+            ? "border-color:#f3d6b0;background:linear-gradient(180deg,#ffffff 0%,#fffaf3 100%);"
+            : "border-color:#cae6d2;background:linear-gradient(180deg,#ffffff 0%,#f8fff9 100%);";
+      const toneChipStyle =
+        item.tone === "critical"
+          ? "background:#d53a3a;color:#ffffff;"
+          : item.tone === "warning"
+            ? "background:#d08924;color:#ffffff;"
+            : "background:#27c05d;color:#ffffff;";
       const iconUrl = item.brand ? `${origin}/hospital-icon/${encodeURIComponent(item.brand)}` : "";
       const logoMarkup = iconUrl
         ? `<div class="status-logo"><img src="${iconUrl}" alt="${escapeHtml(item.facility)} logo" /></div>`
@@ -1169,19 +1224,19 @@ function renderHospitalCards(items, origin, options = {}) {
         </article>`;
       }
 
-      return `<button class="status-pill-button ${escapeHtml(item.tone)}" type="button" data-hospital-id="${escapeHtml(
+      return `<article class="status-card hospital-card ${escapeHtml(item.tone)}" style="${toneCardStyle}" data-hospital-id="${escapeHtml(
         String(item.id),
-      )}" aria-label="Open hospital details for ${escapeHtml(item.facility)}">
-        <div class="status-pill-shell">
-          ${logoMarkup}
-          <div class="status-pill-copy">
-            <div class="status-pill-topline">
-              <span class="status-tone ${escapeHtml(item.tone)}">${escapeHtml(toneLabel)}</span>
-            </div>
-            <h3>${escapeHtml(item.facility)}</h3>
+      )}" role="button" tabindex="0" aria-label="Open hospital details for ${escapeHtml(item.facility)}">
+        ${logoMarkup}
+        <div class="status-copy">
+          <div class="status-pill-topline">
+            <span class="status-tone ${escapeHtml(item.tone)}" style="${toneChipStyle}">${escapeHtml(toneLabel)}</span>
           </div>
+          <h3>${escapeHtml(item.facility)}</h3>
+          <p class="status-line hospital-phone">${escapeHtml(item.phoneDisplay || "Phone not listed")}</p>
+          <p class="status-line status-line-detail hospital-note">${escapeHtml(item.detail)}</p>
         </div>
-      </button>`;
+      </article>`;
     })
     .join("");
 }
@@ -1207,7 +1262,6 @@ function renderHospitalScript(divertStatus, origin) {
   return `<script>
     const hospitalData = ${payload};
     const hospitalOrigin = ${JSON.stringify(origin)};
-    const streetViewBaseUrl = ${JSON.stringify(`${origin}/streetview`)};
     const overlayEl = document.getElementById('hospitalOverlay');
     const drawerEl = document.getElementById('hospitalDrawer');
     const drawerTitleEl = document.getElementById('hospitalDrawerTitle');
@@ -1222,10 +1276,6 @@ function renderHospitalScript(divertStatus, origin) {
       if (/iPhone|iPad|iPod/i.test(ua)) return 'https://maps.apple.com/?q=' + encoded;
       if (/Android/i.test(ua)) return 'geo:0,0?q=' + encoded;
       return 'https://www.google.com/maps/search/?api=1&query=' + encoded;
-    }
-
-    function streetViewHref(query) {
-      return streetViewBaseUrl + '?address=' + encodeURIComponent(query);
     }
 
     function openDrawer() {
@@ -1246,18 +1296,19 @@ function renderHospitalScript(divertStatus, origin) {
       drawerTitleEl.textContent = item.facility;
       drawerSubtitleEl.textContent = item.county + ' County';
       drawerBodyEl.innerHTML =
-        '<div class="drawer-card"><img class="drawer-photo" src="' + streetViewHref(item.erQuery || item.mapQuery) + '" alt="' + escapeHtmlJs(item.facility) + ' emergency entrance street view" loading="lazy" /></div>' +
         '<div class="drawer-card">' +
           '<h3>Current Status</h3>' +
           '<div class="drawer-details">' +
             '<div><strong>Status:</strong> ' + escapeHtmlJs(item.statusLabel) + '</div>' +
             '<div><strong>County:</strong> ' + escapeHtmlJs(item.county) + '</div>' +
+            '<div><strong>Phone:</strong> ' + escapeHtmlJs(item.phoneDisplay || 'Phone not listed') + '</div>' +
             '<div><strong>Notes:</strong> ' + escapeHtmlJs(item.detail) + '</div>' +
           '</div>' +
         '</div>' +
         '<div class="drawer-card">' +
           '<h3>Actions</h3>' +
           '<div class="status-actions">' +
+            (item.phoneHref ? '<a class="button secondary" href="' + item.phoneHref + '">Call Hospital</a>' : '') +
             '<a class="button secondary" href="' + mapHref(item.erQuery || item.mapQuery) + '" target="_blank" rel="noopener">Open Map</a>' +
             '<a class="button secondary" href="https://njdivert.juvare.com" target="_blank" rel="noopener">Open Juvare</a>' +
           '</div>' +
@@ -1305,6 +1356,7 @@ function renderHospitalScript(divertStatus, origin) {
             '<div class="status-tone ' + (item.tone === 'normal' ? 'normal' : '') + '">' + toneLabel + '</div>' +
             '<h4>' + escapeHtmlJs(item.facility) + '</h4>' +
             '<p>' + escapeHtmlJs(item.county) + ' County · ' + escapeHtmlJs(item.statusLabel) + '</p>' +
+            '<p><strong>' + escapeHtmlJs(item.phoneDisplay || 'Phone not listed') + '</strong></p>' +
             '<p>' + escapeHtmlJs(item.detail) + '</p>' +
             '<div class="status-actions">' +
               '<button class="button" type="button" data-full-hospital-id="' + escapeHtmlJs(String(item.id)) + '">Open Details</button>' +
@@ -1336,7 +1388,7 @@ function renderHospitalScript(divertStatus, origin) {
     }
 
     document.addEventListener('click', (event) => {
-      const button = event.target.closest('button[data-hospital-id]');
+      const button = event.target.closest('[data-hospital-id]');
       if (button) {
         const item = hospitalData.items.find((entry) => String(entry.id) === button.getAttribute('data-hospital-id'));
         if (item) renderHospitalDetail(item);
@@ -1349,6 +1401,15 @@ function renderHospitalScript(divertStatus, origin) {
 
     if (overlayEl) overlayEl.addEventListener('click', closeDrawer);
     if (closeEl) closeEl.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', (event) => {
+      const card = event.target.closest ? event.target.closest('[data-hospital-id]') : null;
+      if (card && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        const item = hospitalData.items.find((entry) => String(entry.id) === card.getAttribute('data-hospital-id'));
+        if (item) renderHospitalDetail(item);
+        return;
+      }
+    });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') closeDrawer();
     });
@@ -1409,27 +1470,24 @@ function renderHospitalStyles() {
     .status-card.wallboard .status-logo { width:72px; height:72px; border-radius:18px; padding:8px; }
     .status-logo img { width:100%; height:100%; object-fit:contain; display:block; }
     .status-copy { min-width:0; }
-    .status-pill-button { width:100%; padding:0; border:1px solid #dbe3ee; border-radius:18px; background:linear-gradient(180deg,#ffffff 0%,#fbfcff 100%); box-shadow:0 10px 20px rgba(13,37,64,0.04); overflow:hidden; cursor:pointer; text-align:left; transition:transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; appearance:none; -webkit-appearance:none; font:inherit; color:inherit; }
-    .status-pill-button.normal { border-color:#dbe3ee; }
-    .status-pill-button.critical { border-color:#f1c1c1; }
-    .status-pill-button.warning { border-color:#f3d6b0; }
-    .status-pill-button:hover,
-    .status-pill-button:focus-visible { transform:translateY(-2px); box-shadow:0 16px 28px rgba(13,37,64,0.1); outline:none; }
-    .status-pill-shell { display:grid; grid-template-columns:60px minmax(0,1fr); gap:12px; align-items:center; padding:12px; }
-    .status-pill-copy { min-width:0; }
+    .hospital-card { cursor:pointer; transition:transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease; padding:10px; grid-template-columns:56px 1fr; gap:10px; min-height:112px; }
+    .hospital-card:hover,
+    .hospital-card:focus-visible { transform:translateY(-2px); box-shadow:0 16px 28px rgba(13,37,64,0.1); outline:none; }
     .status-pill-topline { display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
-    .status-pill-button h3 { margin:0; color:#14365a; font-size:18px; line-height:1.15; }
-    .status-pill-button .status-logo { width:60px; height:60px; border-radius:16px; }
-    .status-pill-button .status-tone { margin:0; padding:5px 9px; font-size:11px; letter-spacing:0.04em; }
-    .status-pill-button .status-tone.normal { background:#27c05d; color:#fff; }
-    .status-pill-button .status-tone.critical { background:#d53a3a; color:#fff; }
-    .status-pill-button .status-tone.warning { background:#d08924; color:#fff; }
+    .hospital-card h3 { margin:0 0 4px; color:#14365a; font-size:16px; line-height:1.15; letter-spacing:-0.01em; }
+    .hospital-card .status-logo { width:56px; height:56px; border-radius:14px; }
+    .hospital-card .status-tone { margin:0; padding:5px 9px; font-size:11px; letter-spacing:0.04em; }
+    .status-tone.normal { background:#27c05d; color:#fff; }
+    .status-tone.critical { background:#d53a3a; color:#fff; }
+    .status-tone.warning { background:#d08924; color:#fff; }
+    .hospital-note { margin-top:4px; -webkit-line-clamp:3; color:#526273; }
     .status-card h3 { margin:0 0 4px; color:#14365a; font-size:15px; line-height:1.2; }
     .status-card.wallboard h3 { font-size:21px; margin:0 0 8px; line-height:1.08; letter-spacing:-0.03em; min-height:68px; }
     .status-line { margin:0; color:#5e6977; font-size:12px; line-height:1.38; }
     .status-line-meta { font-weight:700; color:#3e5167; }
     .status-line-status { margin-top:2px; font-weight:700; color:#14365a; }
     .status-line-detail { margin-top:2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .hospital-phone { margin-top:4px; font-size:12px; font-weight:700; color:#1f5ea7; }
     .status-line.wallboard-status { font-size:14px; font-weight:800; color:#14365a; line-height:1.25; margin-bottom:4px; }
     .status-line.wallboard-reason { font-size:13px; line-height:1.35; min-height:36px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     .status-line strong { color:#1f2a36; }
@@ -1448,7 +1506,6 @@ function renderHospitalStyles() {
     .drawer-card h3 { margin:0 0 10px; color:#14365a; font-size:18px; }
     .drawer-details { display:grid; gap:10px; color:#5e6977; font-size:14px; line-height:1.55; }
     .drawer-details strong { color:#1f2a36; }
-    .drawer-photo { display:block; width:100%; height:220px; object-fit:cover; border-radius:16px; background:linear-gradient(135deg,rgba(20,54,90,0.9),rgba(26,95,180,0.78)); }
     .status-search, .status-sort { width:100%; padding:12px 14px; border-radius:14px; border:1px solid #d6dfeb; font:inherit; color:#1f2a36; background:#fff; }
     .drawer-list { display:grid; gap:12px; }
     .drawer-list-item { border:1px solid #dbe3ee; border-radius:16px; padding:12px; background:#fff; }
@@ -1462,10 +1519,9 @@ function renderHospitalStyles() {
       .status-logo { width:60px; height:60px; border-radius:16px; }
       .status-card.wallboard { min-height:unset; }
       .status-card.wallboard h3 { font-size:18px; min-height:unset; }
-      .status-pill-button { border-radius:18px; }
-      .status-pill-shell { grid-template-columns:52px minmax(0,1fr); gap:10px; padding:12px; }
-      .status-pill-button .status-logo { width:52px; height:52px; border-radius:14px; }
-      .status-pill-button h3 { font-size:16px; }
+      .hospital-card { grid-template-columns:52px 1fr; gap:10px; min-height:unset; }
+      .hospital-card .status-logo { width:52px; height:52px; border-radius:14px; }
+      .hospital-card h3 { font-size:15px; }
     }
   `;
 }
