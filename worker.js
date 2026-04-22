@@ -656,6 +656,7 @@ function normalizeEvent(event) {
   return {
     start,
     end,
+    happeningNow: start <= new Date() && end >= new Date(),
     title: summary.replace(/\s*@\s*Gloucester County EMS$/i, "").trim(),
     location,
     description,
@@ -989,8 +990,11 @@ function renderEventsPage(events, currentYear) {
   const cards = events.length
     ? events
         .map(
-          (event) => `<article style="border:1px solid #d4dfeb;border-radius:18px;padding:18px;background:#fff;">
-            <div style="font-size:12px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase;color:#1f5ea7;margin-bottom:8px;">${escapeHtml(event.kind)}</div>
+          (event) => `<article class="event-card${event.happeningNow ? " happening-now" : ""}">
+            <div class="event-meta">
+              <span class="event-pill">${escapeHtml(event.kind)}</span>
+              ${event.happeningNow ? '<span class="event-pill live">Happening Now</span>' : ""}
+            </div>
             <h2 style="margin:0 0 10px;font-size:24px;line-height:1.16;color:#0f2744;">${escapeHtml(event.title)}</h2>
             <p style="margin:0 0 8px;color:#182433;"><strong>${escapeHtml(event.dateLabel)}</strong> • ${escapeHtml(event.timeLabel)}</p>
             <p style="margin:0 0 8px;color:#5f6c7a;">${escapeHtml(event.location || "Location not listed")}</p>
@@ -1014,6 +1018,11 @@ function renderEventsPage(events, currentYear) {
     .page{max-width:1100px;margin:0 auto;padding:18px;}
     .hero{background:linear-gradient(135deg,#091a30,#0f2744 50%,#245c9d);color:#fff;border-radius:24px;padding:24px;box-shadow:0 18px 42px rgba(9,26,48,.12);}
     .grid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:20px;}
+    .event-card{border:1px solid #d4dfeb;border-radius:18px;padding:18px;background:#fff;box-shadow:0 10px 24px rgba(13,37,64,.05);}
+    .event-card.happening-now{border-color:#f0c96c;background:linear-gradient(180deg,#fffdf5 0%,#fff6da 100%);box-shadow:0 14px 30px rgba(203,157,48,.14);}
+    .event-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;}
+    .event-pill{display:inline-flex;align-items:center;padding:6px 10px;border-radius:999px;background:#eaf2ff;color:#1f5ea7;font-size:12px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;}
+    .event-pill.live{background:#fff1c9;color:#8b5d00;}
     h1{margin:0;font-size:42px;letter-spacing:-.04em;}
     p{line-height:1.65;}
   </style>
@@ -1023,7 +1032,7 @@ function renderEventsPage(events, currentYear) {
     <section class="hero">
       <p style="margin:0 0 6px;font-size:12px;font-weight:bold;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.7);">Gloucester County EMS</p>
       <h1>${escapeHtml(String(currentYear))} Events</h1>
-      <p style="margin:10px 0 0;color:rgba(255,255,255,.88);">This view is generated from the Aladtec calendar feed and includes every event item scheduled during the current calendar year.</p>
+      <p style="margin:10px 0 0;color:rgba(255,255,255,.88);">This calendar includes every event scheduled during the current year, with live highlighting for anything happening right now.</p>
     </section>
     <section class="grid">${cards}</section>
   </div>

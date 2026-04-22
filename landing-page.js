@@ -403,6 +403,11 @@ export function renderLandingPage({
       border-color: #c8d9ee;
       box-shadow: 0 12px 24px rgba(13, 37, 64, 0.08);
     }
+    .event-card.happening-now {
+      border-color: #f0c96c;
+      background: linear-gradient(180deg, #fffdf5 0%, #fff6da 100%);
+      box-shadow: 0 14px 30px rgba(203, 157, 48, 0.14);
+    }
     .event-card summary {
       list-style: none;
       cursor: pointer;
@@ -428,6 +433,10 @@ export function renderLandingPage({
     .event-tag.cancelled {
       background: #fde9e9;
       color: #b94141;
+    }
+    .event-tag.live {
+      background: #fff1c9;
+      color: #8b5d00;
     }
     .event-card h3 {
       margin: 0 0 8px;
@@ -679,6 +688,13 @@ export function renderLandingPage({
       overflow: auto;
       display: grid;
       gap: 16px;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    .drawer-body.embedded {
+      padding: 0;
+      overflow: hidden;
+      display: block;
     }
     .drawer-card {
       border: 1px solid var(--line);
@@ -782,7 +798,7 @@ export function renderLandingPage({
       <div class="section-card">
         <div class="section-head">
           <h2>Quick Access</h2>
-          <p>Open common systems and reference materials without digging through multiple menus.</p>
+          <p>Common tools and reference links used during the shift.</p>
         </div>
         <div class="quick-grid">
           <details class="quick-card">
@@ -884,42 +900,31 @@ export function renderLandingPage({
               </div>
               <div class="quick-copy">
                 <h3>GCEMS Contacts</h3>
-                <p>Open the live browser directory generated from the current GCEMS contacts feed.</p>
+                <p>Search duty phones, administration, logistics, and hospital contacts.</p>
               </div>
             </div>
           </article>
 
-          <details class="quick-card">
-            <summary>
-              <div class="quick-top">
-                <div class="logo-wrap">
-                  <img src="${stationDirectoryIconUrl}" alt="Station Directory shortcut" />
-                </div>
-                <div class="quick-copy">
-                  <h3>Station Directory</h3>
-                  <p>Jump directly to the embedded station and unit directory further down the landing page.</p>
-                </div>
+          <a class="quick-card action" href="#station-directory-panel" style="text-decoration:none;">
+            <div class="quick-top" style="padding:16px 18px;">
+              <div class="logo-wrap">
+                <img src="${stationDirectoryIconUrl}" alt="Station Directory shortcut" />
               </div>
-            </summary>
-            <div class="quick-body">
-              <div class="quick-meta">
-                <span class="quick-chip">Jump Link</span>
-                <span class="quick-chip">Stations and Units</span>
-              </div>
-              <div class="button-row">
-                <a class="button" href="#station-directory">Jump to Station Directory</a>
+              <div class="quick-copy">
+                <h3>Station Directory</h3>
+                <p>View each GCEMS station location, call the unit phone, or navigate to the station in Maps.</p>
               </div>
             </div>
-          </details>
+          </a>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="station-directory-panel">
       <div class="section-card">
         <div class="section-head">
           <h2>Training</h2>
-          <p>Compact app-style shortcuts for the current monthly class cycle and EMT refresher registration.</p>
+          <p>Register for the monthly course and EMT refresher from one place.</p>
         </div>
         <div class="training-grid">
           <div class="training-card">
@@ -955,7 +960,7 @@ export function renderLandingPage({
       <div class="section-card">
         <div class="section-head">
           <h2>Upcoming Events</h2>
-          <p>Compact cards keep the schedule readable up front, with expandable details when crews need more context.</p>
+          <p>See what is coming up next, and open the full calendar when needed.</p>
         </div>
         <div class="events-grid">
           ${eventCards}
@@ -967,7 +972,7 @@ export function renderLandingPage({
       <div class="section-card">
         <div class="section-head">
           <h2>Hospital Status</h2>
-          <p>Live regional divert information is pulled from the NJ emergency department status feed and condensed into an at-a-glance operational view.</p>
+          <p>Live divert information for the hospitals GCEMS crews use most often.</p>
         </div>
         ${divertMarkup}
       </div>
@@ -977,7 +982,7 @@ export function renderLandingPage({
       <div class="section-card">
         <div class="section-head">
           <h2>Station Directory</h2>
-          <p>Search by station, town, unit, staff, or phone number. Detail views open inside the directory, while map actions launch directly.</p>
+          <p>View station locations, call unit phones, and open each station in Maps.</p>
         </div>
         <div class="directory-frame">
           <iframe src="${directoryUrl}" title="GCEMS interactive directory"></iframe>
@@ -1008,6 +1013,9 @@ function renderEventCards(events, currentYear, origin) {
       const statusTag = event.cancelled
         ? `<span class="event-tag cancelled">Cancelled</span>`
         : `<span class="event-tag">${escapeHtml(event.kind)}</span>`;
+      const happeningNowTag = event.happeningNow
+        ? `<span class="event-tag live">Happening Now</span>`
+        : "";
       const mapLink = event.location
         ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`
         : "";
@@ -1015,10 +1023,11 @@ function renderEventCards(events, currentYear, origin) {
         ? `<a class="button" href="${event.registrationUrl}" target="_blank" rel="noopener">Open Registration</a>`
         : "";
 
-      return `<details class="event-card">
+      return `<details class="event-card ${event.happeningNow ? "happening-now" : ""}">
         <summary>
           <div class="event-meta">
             <span class="event-tag">${escapeHtml(event.dateLabel)}</span>
+            ${happeningNowTag}
             ${statusTag}
           </div>
           <h3>${escapeHtml(event.title)}</h3>
@@ -1071,7 +1080,7 @@ function renderContentDrawer() {
         <button class="close" id="contentDrawerClose" aria-label="Close drawer content">×</button>
       </div>
     </div>
-    <div class="drawer-body">
+    <div class="drawer-body embedded">
       <div class="drawer-frame">
         <iframe id="contentDrawerFrame" src="about:blank" loading="lazy"></iframe>
       </div>
@@ -1641,15 +1650,16 @@ function renderHospitalStyles() {
     .drawer-list-item p { margin:0; color:#5e6977; font-size:13px; line-height:1.5; }
     .drawer-frame {
       border: 1px solid #dbe3ee;
-      border-radius: 18px;
+      border-radius: 0;
       overflow: hidden;
       background: #f8fbff;
-      min-height: calc(100vh - 190px);
+      height: 100%;
+      min-height: 100%;
     }
     .drawer-frame iframe {
       display: block;
       width: 100%;
-      height: calc(100vh - 190px);
+      height: 100%;
       border: 0;
       background: #fff;
     }
