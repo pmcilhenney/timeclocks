@@ -1523,15 +1523,30 @@ function renderHospitalCards(items, origin, options = {}) {
         ? `<div class="status-logo"><img src="${iconUrl}" alt="${escapeHtml(item.facility)} logo" /></div>`
         : `<div class="status-logo" aria-hidden="true"></div>`;
 
+      const addressChip = Array.isArray(item.noteChips)
+        ? item.noteChips.find((chip) => chip.category === "Address")
+        : null;
+      const metaChips = Array.isArray(item.noteChips)
+        ? item.noteChips.filter((chip) => chip.category !== "Address")
+        : [];
+      const noteChipMarkup = metaChips.length
+        ? `<div class="status-inline-chips">${metaChips
+            .map((chip) => {
+              const chipLabel =
+                chip.category === "Door" || chip.category === "Lounge"
+                  ? `${chip.category}: ${chip.text}`
+                  : chip.text;
+              const chipClass =
+                chip.category === "Door" || chip.category === "Lounge" ? "status-inline-chip code" : "status-inline-chip";
+              return `<span class="${chipClass}" title="${escapeHtml(chip.category)}">${escapeHtml(chipLabel)}</span>`;
+            })
+            .join("")}</div>`
+        : "";
+      const addressMarkup = addressChip
+        ? `<p class="status-line hospital-address">${escapeHtml(addressChip.text)}</p>`
+        : "";
+
       if (isStandalone) {
-        const noteChipMarkup = Array.isArray(item.noteChips) && item.noteChips.length
-          ? `<div class="status-inline-chips">${item.noteChips
-              .map(
-                (chip) =>
-                  `<span class="status-inline-chip" title="${escapeHtml(chip.category)}">${escapeHtml(chip.text)}</span>`,
-              )
-              .join("")}</div>`
-          : "";
         return `<article class="status-card wallboard ${escapeHtml(item.tone)}" data-hospital-search="${escapeHtml(
           item.searchText || "",
         )}">
@@ -1540,6 +1555,7 @@ function renderHospitalCards(items, origin, options = {}) {
             <div class="status-tone">${escapeHtml(toneLabel)}</div>
             <h3>${escapeHtml(item.facility)}</h3>
             <p class="status-line wallboard-status">${escapeHtml(item.statusLabel)}</p>
+            ${addressMarkup}
             <p class="status-line wallboard-reason">${escapeHtml(item.detail)}</p>
             ${noteChipMarkup}
           </div>
@@ -1558,14 +1574,6 @@ function renderHospitalCards(items, origin, options = {}) {
               .join("")
           : `<p class="status-line hospital-phone">Phone not listed</p>`;
 
-      const noteChipMarkup = Array.isArray(item.noteChips) && item.noteChips.length
-        ? `<div class="status-inline-chips">${item.noteChips
-            .map(
-              (chip) =>
-                `<span class="status-inline-chip" title="${escapeHtml(chip.category)}">${escapeHtml(chip.text)}</span>`,
-            )
-            .join("")}</div>`
-        : "";
       return `<article class="status-card hospital-card ${escapeHtml(item.tone)}" style="${toneCardStyle}" data-hospital-id="${escapeHtml(
         String(item.id),
       )}" data-hospital-search="${escapeHtml(item.searchText || "")}" role="button" tabindex="0" aria-label="Open hospital details for ${escapeHtml(item.facility)}">
@@ -1576,6 +1584,7 @@ function renderHospitalCards(items, origin, options = {}) {
           </div>
           <h3>${escapeHtml(item.facility)}</h3>
           ${phoneMarkup}
+          ${addressMarkup}
           <p class="status-line status-line-detail hospital-note">${escapeHtml(item.detail)}</p>
           ${noteChipMarkup}
         </div>
@@ -1651,12 +1660,27 @@ function renderHospitalScript(divertStatus, origin) {
             )
             .join('')
         : '';
-      const noteChipMarkup = Array.isArray(item.noteChips) && item.noteChips.length
+      const addressChip = Array.isArray(item.noteChips)
+        ? item.noteChips.find((chip) => chip.category === 'Address')
+        : null;
+      const metaChips = Array.isArray(item.noteChips)
+        ? item.noteChips.filter((chip) => chip.category !== 'Address')
+        : [];
+      const noteChipMarkup = metaChips.length
         ? '<div class="status-inline-chips">' +
-            item.noteChips.map((chip) =>
-              '<span class="status-inline-chip" title="' + escapeHtmlJs(chip.category) + '">' + escapeHtmlJs(chip.text) + '</span>'
-            ).join('') +
+            metaChips.map((chip) => {
+              const chipLabel = (chip.category === 'Door' || chip.category === 'Lounge')
+                ? (chip.category + ': ' + chip.text)
+                : chip.text;
+              const chipClass = (chip.category === 'Door' || chip.category === 'Lounge')
+                ? 'status-inline-chip code'
+                : 'status-inline-chip';
+              return '<span class="' + chipClass + '" title="' + escapeHtmlJs(chip.category) + '">' + escapeHtmlJs(chipLabel) + '</span>';
+            }).join('') +
           '</div>'
+        : '';
+      const addressMarkup = addressChip
+        ? '<div><strong>Address:</strong> ' + escapeHtmlJs(addressChip.text) + '</div>'
         : '';
       drawerBodyEl.innerHTML =
         '<div class="drawer-card">' +
@@ -1665,6 +1689,7 @@ function renderHospitalScript(divertStatus, origin) {
             '<div><strong>Status:</strong> ' + escapeHtmlJs(item.statusLabel) + '</div>' +
             '<div><strong>County:</strong> ' + escapeHtmlJs(item.county) + '</div>' +
             phoneRows +
+            addressMarkup +
             '<div><strong>Notes:</strong> ' + escapeHtmlJs(item.detail) + '</div>' +
           '</div>' +
           noteChipMarkup +
@@ -1863,9 +1888,11 @@ function renderHospitalStyles() {
     .status-tone.normal { background:#27c05d; color:#fff; }
     .status-tone.critical { background:#d53a3a; color:#fff; }
     .status-tone.warning { background:#d08924; color:#fff; }
-    .hospital-note { margin-top:4px; -webkit-line-clamp:3; color:#526273; }
-    .status-inline-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
-    .status-inline-chip { display:inline-flex; align-items:center; padding:5px 9px; border-radius:999px; background:#eef5ff; color:#14365a; font-size:11px; font-weight:700; line-height:1.2; }
+    .hospital-note { margin-top:4px; -webkit-line-clamp:2; color:#526273; }
+    .hospital-address { margin-top:4px; color:#526273; font-size:12px; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .status-inline-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; max-width:100%; overflow:hidden; }
+    .status-inline-chip { display:inline-flex; align-items:center; padding:5px 9px; border-radius:999px; background:#eef5ff; color:#14365a; font-size:11px; font-weight:700; line-height:1.2; max-width:100%; }
+    .status-inline-chip.code { background:#e8f6ef; color:#17603d; }
     .status-card h3 { margin:0 0 4px; color:#14365a; font-size:15px; line-height:1.2; }
     .status-card.wallboard h3 { font-size:21px; margin:0 0 8px; line-height:1.08; letter-spacing:-0.03em; min-height:68px; }
     .status-line { margin:0; color:#5e6977; font-size:12px; line-height:1.38; }
