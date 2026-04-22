@@ -29,7 +29,7 @@ export function renderLandingPage({
   divertStatus = null,
 }) {
   const directoryUrl = `${origin}/directory`;
-  const contactsUrl = `${origin}/contacts`;
+  const contactsUrl = `${origin}/contacts?embed=1`;
   const monthlyImageUrl = `${origin}/monthly-image`;
   const refresherIconUrl = `${origin}/refresher-icon`;
   const contactsIconUrl = `${origin}/contacts-icon?v=20260421c`;
@@ -1051,7 +1051,7 @@ function renderEventCards(events, currentYear, origin) {
     })
     .join("");
 
-  return `${eventMarkup}<button class="event-card action" type="button" data-drawer-src="${origin}/events" data-drawer-title="${escapeHtml(
+  return `${eventMarkup}<button class="event-card action" type="button" data-drawer-src="${origin}/events?embed=1" data-drawer-title="${escapeHtml(
     String(currentYear),
   )} Events" data-drawer-subtitle="Every scheduled event for the current calendar year.">
     <div style="padding:12px 14px;">

@@ -1,7 +1,7 @@
 import { escapeHtml } from "./directory-page.js";
 import { normalizeContactsForDisplay } from "./contacts-utils.js";
 
-export function renderContactsPage({ contacts = [] } = {}) {
+export function renderContactsPage({ contacts = [], embedded = false } = {}) {
   const normalizedContacts = normalizeContactsForDisplay(contacts);
 
   const payload = JSON.stringify(
@@ -39,6 +39,10 @@ export function renderContactsPage({ contacts = [] } = {}) {
       --shadow:0 16px 34px rgba(13,37,64,0.08);
     }
     * { box-sizing:border-box; }
+    html, body {
+      width:100%;
+      min-height:100%;
+    }
     body {
       margin:0;
       font-family:Arial, Helvetica, sans-serif;
@@ -48,13 +52,20 @@ export function renderContactsPage({ contacts = [] } = {}) {
         linear-gradient(180deg, #f7faff 0%, #eff4fb 100%);
     }
     button, input, select, a { font:inherit; }
-    .shell { max-width:1220px; margin:0 auto; padding:18px; }
+    .shell {
+      width:100%;
+      max-width:${embedded ? "none" : "1220px"};
+      margin:0 auto;
+      padding:${embedded ? "0" : "18px"};
+      min-height:100vh;
+    }
     .panel {
       background:var(--paper);
       border:1px solid var(--line);
-      border-radius:22px;
+      border-radius:${embedded ? "0" : "22px"};
       overflow:hidden;
-      box-shadow:var(--shadow);
+      box-shadow:${embedded ? "none" : "var(--shadow)"};
+      min-height:${embedded ? "100vh" : "auto"};
     }
     .hero {
       background:linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 100%);

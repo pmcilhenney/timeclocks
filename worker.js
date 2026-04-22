@@ -10,9 +10,9 @@ const CONTACTS_FEED_URL = "https://alertsapp.gcemstrainingacademy.org/directory"
 const CALENDAR_CACHE_TTL_MS = 15 * 60 * 1000;
 const CALENDAR_RETRY_BACKOFF_MS = 5 * 60 * 1000;
 const CALENDAR_EDGE_CACHE_TTL_S = 30 * 60;
-const DIVERT_CACHE_TTL_MS = 5 * 60 * 1000;
+const DIVERT_CACHE_TTL_MS = 2 * 60 * 1000;
 const DIVERT_RETRY_BACKOFF_MS = 2 * 60 * 1000;
-const CONTACTS_CACHE_TTL_MS = 15 * 60 * 1000;
+const CONTACTS_CACHE_TTL_MS = 2 * 60 * 1000;
 const CONTACTS_RETRY_BACKOFF_MS = 2 * 60 * 1000;
 const STREETVIEW_REFRESH_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -136,7 +136,11 @@ export default {
 
     if (request.method === "GET" && url.pathname === "/events") {
       const calendar = await fetchCalendarEvents(now, url.origin);
-      return new Response(renderEventsPage(calendar.yearEvents, now.getFullYear()), {
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const visibleEvents = calendar.yearEvents.filter(
+        (event) => event.start >= startOfMonth && event.start.getFullYear() === now.getFullYear(),
+      );
+      return new Response(renderEventsPage(visibleEvents, now.getFullYear(), { embedded: url.searchParams.get("embed") === "1", now }), {
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
@@ -146,7 +150,7 @@ export default {
 
     if (request.method === "GET" && url.pathname === "/contacts") {
       const contacts = await fetchContactsFeed(now);
-      return new Response(renderContactsPage({ contacts }), {
+      return new Response(renderContactsPage({ contacts, embedded: url.searchParams.get("embed") === "1" }), {
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
@@ -372,7 +376,7 @@ async function fetchDivertStatus(now) {
         Accept: "application/json,text/plain;q=0.9,*/*;q=0.8",
       },
       cf: {
-        cacheTtl: 300,
+        cacheTtl: 60,
         cacheEverything: true,
       },
     });
@@ -422,7 +426,7 @@ async function fetchContactsFeed(now) {
         "User-Agent": "Mozilla/5.0 (compatible; GCEMSWorker/1.0; +https://ceu-image.gcemstrainingacademy.org)",
       },
       cf: {
-        cacheTtl: 300,
+        cacheTtl: 60,
         cacheEverything: true,
       },
     });
@@ -986,7 +990,11 @@ function formatPhoneDisplay(value) {
   return cleanText(value || "");
 }
 
-function renderEventsPage(events, currentYear) {
+function renderEventsPage(events, currentYear, { embedded = false, now = new Date() } = {}) {
+  const currentMonthLabel = new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    timeZone: "America/New_York",
+  }).format(now);
   const cards = events.length
     ? events
         .map(
@@ -1014,9 +1022,10 @@ function renderEventsPage(events, currentYear) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GCEMS Events</title>
   <style>
+    html,body{width:100%;min-height:100%;}
     body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f4f8fc;color:#182433;}
-    .page{max-width:1100px;margin:0 auto;padding:18px;}
-    .hero{background:linear-gradient(135deg,#091a30,#0f2744 50%,#245c9d);color:#fff;border-radius:24px;padding:24px;box-shadow:0 18px 42px rgba(9,26,48,.12);}
+    .page{width:100%;max-width:${embedded ? "none" : "1100px"};margin:0 auto;padding:${embedded ? "0" : "18px"};min-height:100vh;}
+    .hero{background:linear-gradient(135deg,#091a30,#0f2744 50%,#245c9d);color:#fff;border-radius:${embedded ? "0" : "24px"};padding:24px;box-shadow:${embedded ? "none" : "0 18px 42px rgba(9,26,48,.12)"};}
     .grid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:20px;}
     .event-card{border:1px solid #d4dfeb;border-radius:18px;padding:18px;background:#fff;box-shadow:0 10px 24px rgba(13,37,64,.05);}
     .event-card.happening-now{border-color:#f0c96c;background:linear-gradient(180deg,#fffdf5 0%,#fff6da 100%);box-shadow:0 14px 30px rgba(203,157,48,.14);}
@@ -1032,7 +1041,7 @@ function renderEventsPage(events, currentYear) {
     <section class="hero">
       <p style="margin:0 0 6px;font-size:12px;font-weight:bold;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.7);">Gloucester County EMS</p>
       <h1>${escapeHtml(String(currentYear))} Events</h1>
-      <p style="margin:10px 0 0;color:rgba(255,255,255,.88);">This calendar includes every event scheduled during the current year, with live highlighting for anything happening right now.</p>
+      <p style="margin:10px 0 0;color:rgba(255,255,255,.88);">This view starts with ${escapeHtml(currentMonthLabel)} and continues through the end of ${escapeHtml(String(currentYear))}, with live highlighting for anything happening right now.</p>
     </section>
     <section class="grid">${cards}</section>
   </div>
