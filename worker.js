@@ -182,6 +182,12 @@ export default {
     ) {
       const nextChange = getNextScheduledChange(now);
       const calendar = await fetchCalendarEvents(now, url.origin);
+      const todayEasternKey = getEasternDateKey(now);
+      const yearEvents = calendar.yearEvents.filter((event) => {
+        const dayKey = event.dayKey || getEasternDateKey(new Date(event.start));
+        return dayKey >= todayEasternKey;
+      });
+      const contacts = normalizeContactsForDisplay(await fetchContactsFeed(now));
       const divertStatus = await fetchDivertStatus(now);
       return new Response(
         renderLandingPage({
@@ -190,6 +196,8 @@ export default {
           nextImageLabel: nextChange ? formatEasternDate(nextChange.date) : "No future schedule set",
           nowIso: now.toISOString(),
           events: calendar.events,
+          yearEvents,
+          contacts,
           currentYear: now.getFullYear(),
           refresherEvents: calendar.refresherEvents,
           divertStatus,
@@ -445,6 +453,7 @@ async function fetchContactsFeed(now) {
       id: cleanText(item.id || ""),
       name: cleanText(item.name || ""),
       subtitle: cleanText(item.subtitle || ""),
+      jobTitle: cleanText(item.jobTitle || item.job_title || ""),
       group: cleanText(item.group || ""),
       company: cleanText(item.company || ""),
       phones: Array.isArray(item.phones) ? item.phones.map((phone) => cleanText(phone)).filter(Boolean) : [],

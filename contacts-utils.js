@@ -60,6 +60,7 @@ export function normalizeContactsForDisplay(contacts = []) {
       const name = String(contact.name || "").trim();
       const subtitle = String(contact.subtitle || "").trim();
       const company = String(contact.company || "").trim();
+      const jobTitle = String(contact.jobTitle || "").trim();
       const rawGroup = String(contact.group || "").trim();
       const phones = Array.from(
         new Set(
@@ -79,6 +80,7 @@ export function normalizeContactsForDisplay(contacts = []) {
         id: String(contact.id || ""),
         name,
         subtitle: subtitle || company || "GCEMS contact",
+        jobTitle,
         group: inferContactGroup(contact),
         sourceGroup: rawGroup,
         company,

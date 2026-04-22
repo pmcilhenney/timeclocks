@@ -9,6 +9,7 @@ export function renderContactsPage({ contacts = [], embedded = false } = {}) {
       id: contact.id,
       name: contact.name,
       subtitle: contact.subtitle,
+      jobTitle: contact.jobTitle,
       group: contact.group,
       company: contact.company,
       phones: contact.phones,
@@ -277,7 +278,7 @@ export function renderContactsPage({ contacts = [], embedded = false } = {}) {
           '<div class="contact-head">' +
             '<div class="avatar">' + avatar + '</div>' +
             '<div class="contact-copy">' +
-              '<div class="group-pill">' + escapeHtmlJs(contact.group || 'Contact') + '</div>' +
+              '<div class="group-pill">' + escapeHtmlJs(contact.jobTitle || contact.group || 'Contact') + '</div>' +
               '<h2>' + escapeHtmlJs(contact.name) + '</h2>' +
               '<p class="contact-subtitle">' + escapeHtmlJs(contact.subtitle || 'GCEMS contact') + '</p>' +
             '</div>' +

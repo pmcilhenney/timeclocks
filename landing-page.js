@@ -24,12 +24,13 @@ export function renderLandingPage({
   nextImageLabel,
   nowIso,
   events = [],
+  yearEvents = [],
+  contacts = [],
   currentYear = new Date().getFullYear(),
   refresherEvents = [],
   divertStatus = null,
 }) {
   const directoryUrl = `${origin}/directory`;
-  const contactsUrl = `${origin}/contacts?embed=1`;
   const monthlyImageUrl = `${origin}/monthly-image`;
   const refresherIconUrl = `${origin}/refresher-icon`;
   const contactsIconUrl = `${origin}/contacts-icon?v=20260421c`;
@@ -40,7 +41,10 @@ export function renderLandingPage({
   const hospitalDrawerMarkup = renderHospitalDrawer();
   const hospitalScript = renderHospitalScript(divertStatus, origin);
   const contentDrawerMarkup = renderContentDrawer();
-  const contentDrawerScript = renderContentDrawerScript();
+  const contentDrawerScript = renderContentDrawerScript({
+    contactsMarkup: renderContactsDrawerMarkup(contacts),
+    eventsMarkup: renderEventsDrawerMarkup(yearEvents, currentYear),
+  });
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -740,6 +744,73 @@ export function renderLandingPage({
       font-size: 13px;
       line-height: 1.5;
     }
+    .drawer-native-grid {
+      display: grid;
+      gap: 12px;
+    }
+    .drawer-search {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 12px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+    }
+    .native-contact-card,
+    .native-event-card {
+      padding: 14px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+    }
+    .native-contact-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .native-avatar {
+      width: 60px;
+      height: 60px;
+      flex: 0 0 60px;
+      border-radius: 16px;
+      border: 1px solid #d8e2f0;
+      background: linear-gradient(135deg, #eef4ff 0%, #f8fbff 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--navy);
+      font-weight: bold;
+      font-size: 22px;
+    }
+    .native-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .native-contact-copy {
+      min-width: 0;
+      display: grid;
+      gap: 6px;
+    }
+    .native-contact-copy h4,
+    .native-event-card h4 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 20px;
+      line-height: 1.15;
+    }
+    .native-event-card.happening-now {
+      border-color: #f0c96c;
+      background: linear-gradient(180deg, #fffdf5 0%, #fff6da 100%);
+      box-shadow: 0 14px 30px rgba(203, 157, 48, 0.14);
+    }
+    .native-contact-card .button-row,
+    .native-event-card .button-row {
+      margin-top: 12px;
+    }
     .directory-frame {
       padding: 20px;
     }
@@ -895,7 +966,7 @@ export function renderLandingPage({
             </div>
           </details>
 
-          <article class="quick-card action" tabindex="0" role="button" data-drawer-src="${contactsUrl}" data-drawer-title="GCEMS Contacts" data-drawer-subtitle="Live browser directory generated from the current contacts feed.">
+          <article class="quick-card action" tabindex="0" role="button" data-drawer-content="contacts" data-drawer-title="GCEMS Contacts" data-drawer-subtitle="Live browser directory generated from the current contacts feed.">
             <div class="quick-top" style="padding:16px 18px;">
               <div class="logo-wrap contacts">
                 <img src="${contactsIconUrl}" alt="GCEMS Contacts icon" />
@@ -1053,7 +1124,7 @@ function renderEventCards(events, currentYear, origin) {
     })
     .join("");
 
-  return `${eventMarkup}<button class="event-card action" type="button" data-drawer-src="${origin}/events?embed=1" data-drawer-title="${escapeHtml(
+  return `${eventMarkup}<button class="event-card action" type="button" data-drawer-content="events" data-drawer-title="${escapeHtml(
     String(currentYear),
   )} Events" data-drawer-subtitle="Every scheduled event for the current calendar year.">
     <div style="padding:12px 14px;">
@@ -1082,36 +1153,29 @@ function renderContentDrawer() {
         <button class="close" id="contentDrawerClose" aria-label="Close drawer content">×</button>
       </div>
     </div>
-    <div class="drawer-body embedded">
-      <div class="drawer-frame">
-        <iframe id="contentDrawerFrame" src="about:blank" loading="lazy"></iframe>
-      </div>
-    </div>
+    <div class="drawer-body" id="contentDrawerBody"></div>
   </aside>`;
 }
 
-function renderContentDrawerScript() {
+function renderContentDrawerScript({ contactsMarkup, eventsMarkup }) {
+  const contentByType = JSON.stringify({
+    contacts: contactsMarkup,
+    events: eventsMarkup,
+  }).replaceAll("<", "\\u003c");
   return `<script>
     const contentOverlayEl = document.getElementById('contentOverlay');
     const contentDrawerEl = document.getElementById('contentDrawer');
     const contentDrawerTitleEl = document.getElementById('contentDrawerTitle');
     const contentDrawerSubtitleEl = document.getElementById('contentDrawerSubtitle');
-    const contentDrawerFrameEl = document.getElementById('contentDrawerFrame');
+    const contentDrawerBodyEl = document.getElementById('contentDrawerBody');
     const contentDrawerCloseEl = document.getElementById('contentDrawerClose');
+    const contentDrawerMarkup = ${contentByType};
 
-    function sizeContentDrawerFrame() {
-      if (!contentDrawerEl || !contentDrawerFrameEl) return;
-      const headEl = contentDrawerEl.querySelector('.drawer-head');
-      const availableHeight = Math.max(320, contentDrawerEl.clientHeight - (headEl ? headEl.offsetHeight : 0));
-      contentDrawerFrameEl.style.height = availableHeight + 'px';
-    }
-
-    function openContentDrawer(src, title, subtitle) {
-      if (!contentOverlayEl || !contentDrawerEl || !contentDrawerFrameEl) return;
+    function openContentDrawer(type, title, subtitle) {
+      if (!contentOverlayEl || !contentDrawerEl || !contentDrawerBodyEl) return;
       contentDrawerTitleEl.textContent = title || 'Directory';
       contentDrawerSubtitleEl.textContent = subtitle || '';
-      sizeContentDrawerFrame();
-      if (src) contentDrawerFrameEl.src = src;
+      contentDrawerBodyEl.innerHTML = contentDrawerMarkup[type] || '<div class="drawer-card"><p>No content available.</p></div>';
       contentOverlayEl.classList.add('open');
       contentDrawerEl.classList.add('open');
       contentDrawerEl.setAttribute('aria-hidden', 'false');
@@ -1124,12 +1188,24 @@ function renderContentDrawerScript() {
       contentDrawerEl.setAttribute('aria-hidden', 'true');
     }
 
+    document.addEventListener('input', (event) => {
+      const searchEl = event.target.closest('.drawer-search');
+      if (!searchEl) return;
+      const scope = searchEl.getAttribute('data-search-scope');
+      const query = String(searchEl.value || '').trim().toLowerCase();
+      const cards = contentDrawerBodyEl ? contentDrawerBodyEl.querySelectorAll('[data-search-type="' + scope + '"]') : [];
+      cards.forEach((card) => {
+        const haystack = String(card.getAttribute('data-search') || '').toLowerCase();
+        card.hidden = Boolean(query) && !haystack.includes(query);
+      });
+    });
+
     document.addEventListener('click', (event) => {
-      const trigger = event.target.closest('[data-drawer-src]');
+      const trigger = event.target.closest('[data-drawer-content]');
       if (!trigger) return;
       event.preventDefault();
       openContentDrawer(
-        trigger.getAttribute('data-drawer-src'),
+        trigger.getAttribute('data-drawer-content'),
         trigger.getAttribute('data-drawer-title'),
         trigger.getAttribute('data-drawer-subtitle'),
       );
@@ -1137,13 +1213,12 @@ function renderContentDrawerScript() {
 
     if (contentOverlayEl) contentOverlayEl.addEventListener('click', closeContentDrawer);
     if (contentDrawerCloseEl) contentDrawerCloseEl.addEventListener('click', closeContentDrawer);
-    window.addEventListener('resize', sizeContentDrawerFrame);
     document.addEventListener('keydown', (event) => {
-      const trigger = event.target.closest ? event.target.closest('[data-drawer-src]') : null;
+      const trigger = event.target.closest ? event.target.closest('[data-drawer-content]') : null;
       if (trigger && (event.key === 'Enter' || event.key === ' ')) {
         event.preventDefault();
         openContentDrawer(
-          trigger.getAttribute('data-drawer-src'),
+          trigger.getAttribute('data-drawer-content'),
           trigger.getAttribute('data-drawer-title'),
           trigger.getAttribute('data-drawer-subtitle'),
         );
@@ -1152,6 +1227,115 @@ function renderContentDrawerScript() {
       if (event.key === 'Escape') closeContentDrawer();
     });
   </script>`;
+}
+
+function renderContactsDrawerMarkup(contacts) {
+  if (!contacts.length) {
+    return `<div class="drawer-card"><p>No contacts are available right now.</p></div>`;
+  }
+
+  const cards = contacts
+    .map((contact) => {
+      const photo = contact.photoUrl
+        ? `<img src="${escapeHtml(contact.photoUrl)}" alt="${escapeHtml(contact.name)} photo" />`
+        : escapeHtml((contact.name || "?").charAt(0));
+      const phoneBlocks = (contact.phones || [])
+        .map((phone) => `<div><strong>Phone</strong><br />${escapeHtml(phone)}</div>`)
+        .join("");
+      const emailBlocks = (contact.emails || [])
+        .map((email) => `<div><strong>Email</strong><br />${escapeHtml(email)}</div>`)
+        .join("");
+      const phoneButtons = (contact.phones || [])
+        .map((phone, index) => {
+          const href = `tel:${String(phone).replace(/[^\d+]/g, "")}`;
+          return `<a class="button${index > 0 ? " secondary" : ""}" href="${escapeHtml(href)}">📱 ${escapeHtml(phone)}</a>`;
+        })
+        .join("");
+      const emails = (contact.emails || [])
+        .map((email) => `<a class="button secondary" href="mailto:${escapeHtml(email)}">Email</a>`)
+        .join("");
+
+      const searchText = [
+        contact.name,
+        contact.subtitle,
+        contact.jobTitle,
+        contact.group,
+        contact.company,
+        ...(contact.phones || []),
+        ...(contact.emails || []),
+      ]
+        .filter(Boolean)
+        .join(" ");
+      return `<article class="drawer-list-item native-contact-card" data-search-type="contacts" data-search="${escapeHtml(searchText)}">
+        <div class="native-contact-head">
+          <div class="native-avatar">${photo}</div>
+          <div class="native-contact-copy">
+            <div class="quick-chip">${escapeHtml(contact.jobTitle || contact.group || "GCEMS")}</div>
+            <h4>${escapeHtml(contact.name)}</h4>
+            <p>${escapeHtml(contact.subtitle || contact.company || "GCEMS contact")}</p>
+          </div>
+        </div>
+        <div class="drawer-details">
+          ${phoneBlocks}
+          ${emailBlocks}
+        </div>
+        <div class="button-row">${phoneButtons}${emails}</div>
+      </article>`;
+    })
+    .join("");
+
+  return `<div class="drawer-card">
+    <input class="drawer-search" type="search" placeholder="Search contacts by name, title, phone, or email" data-search-scope="contacts" />
+  </div>
+  <div class="drawer-native-grid contacts">${cards}</div>`;
+}
+
+function renderEventsDrawerMarkup(events, currentYear) {
+  if (!events.length) {
+    return `<div class="drawer-card"><p>No events are scheduled from today through the end of ${escapeHtml(String(currentYear))}.</p></div>`;
+  }
+
+  const cards = events
+    .map((event) => {
+      const mapLink = event.location
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`
+        : "";
+      const registration = event.registrationUrl
+        ? `<a class="button" href="${escapeHtml(event.registrationUrl)}" target="_blank" rel="noopener">Open Registration</a>`
+        : "";
+      const liveTag = event.happeningNow ? `<span class="event-tag live">Happening Now</span>` : "";
+      const searchText = [
+        event.title,
+        event.dateLabel,
+        event.timeLabel,
+        event.kind,
+        event.location,
+        event.descriptionPreview,
+      ]
+        .filter(Boolean)
+        .join(" ");
+      return `<article class="drawer-list-item native-event-card${event.happeningNow ? " happening-now" : ""}" data-search-type="events" data-search="${escapeHtml(searchText)}">
+        <div class="event-meta">
+          <span class="event-tag">${escapeHtml(event.dateLabel)}</span>
+          ${liveTag}
+          <span class="event-tag">${escapeHtml(event.kind)}</span>
+        </div>
+        <h4>${escapeHtml(event.title)}</h4>
+        <p><strong>${escapeHtml(event.timeLabel)}</strong></p>
+        <p>${escapeHtml(event.location || "Location not listed")}</p>
+        <p>${escapeHtml(event.descriptionPreview)}</p>
+        <div class="button-row">
+          ${registration}
+          ${mapLink ? `<a class="button secondary" href="${mapLink}" target="_blank" rel="noopener">Open Map</a>` : ""}
+        </div>
+      </article>`;
+    })
+    .join("");
+
+  return `<div class="drawer-card">
+    <input class="drawer-search" type="search" placeholder="Search events by title, date, location, or type" data-search-scope="events" />
+  </div>
+  <div class="drawer-native-grid events">${cards}</div>`;
 }
 
 export function renderHospitalStatusPage({ origin, nowIso, divertStatus = null }) {
@@ -1182,7 +1366,8 @@ export function renderHospitalStatusPage({ origin, nowIso, divertStatus = null }
         radial-gradient(circle at top left, rgba(21,128,122,0.12), transparent 24%),
         radial-gradient(circle at top right, rgba(211,154,54,0.15), transparent 22%),
         linear-gradient(180deg, #fbfcfe 0%, #f4f7fb 52%, #f8faf6 100%);
-      overflow: hidden;
+      overflow-x: hidden;
+      overflow-y: auto;
     }
     .page {
       max-width: 1440px;
