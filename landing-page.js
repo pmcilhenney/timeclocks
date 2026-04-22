@@ -1644,6 +1644,32 @@ function renderHospitalScript(divertStatus, origin) {
       drawerEl.setAttribute('aria-hidden', 'true');
     }
 
+    function buildHospitalMetaMarkup(item) {
+      const addressChip = Array.isArray(item.noteChips)
+        ? item.noteChips.find((chip) => chip.category === 'Address')
+        : null;
+      const metaChips = Array.isArray(item.noteChips)
+        ? item.noteChips.filter((chip) => chip.category !== 'Address')
+        : [];
+      const addressMarkup = addressChip
+        ? '<div class="status-line hospital-address drawer-address">' + escapeHtmlJs(addressChip.text) + '</div>'
+        : '';
+      const chipMarkup = metaChips.length
+        ? '<div class="status-inline-chips">' +
+            metaChips.map((chip) => {
+              const chipLabel = (chip.category === 'Door' || chip.category === 'Lounge')
+                ? (chip.category + ': ' + chip.text)
+                : chip.text;
+              const chipClass = (chip.category === 'Door' || chip.category === 'Lounge')
+                ? 'status-inline-chip code'
+                : 'status-inline-chip';
+              return '<span class="' + chipClass + '" title="' + escapeHtmlJs(chip.category) + '">' + escapeHtmlJs(chipLabel) + '</span>';
+            }).join('') +
+          '</div>'
+        : '';
+      return { addressMarkup, chipMarkup };
+    }
+
     function renderHospitalDetail(item) {
       drawerTitleEl.textContent = item.facility;
       drawerSubtitleEl.textContent = item.county + ' County';
@@ -1660,27 +1686,9 @@ function renderHospitalScript(divertStatus, origin) {
             )
             .join('')
         : '';
-      const addressChip = Array.isArray(item.noteChips)
-        ? item.noteChips.find((chip) => chip.category === 'Address')
-        : null;
-      const metaChips = Array.isArray(item.noteChips)
-        ? item.noteChips.filter((chip) => chip.category !== 'Address')
-        : [];
-      const noteChipMarkup = metaChips.length
-        ? '<div class="status-inline-chips">' +
-            metaChips.map((chip) => {
-              const chipLabel = (chip.category === 'Door' || chip.category === 'Lounge')
-                ? (chip.category + ': ' + chip.text)
-                : chip.text;
-              const chipClass = (chip.category === 'Door' || chip.category === 'Lounge')
-                ? 'status-inline-chip code'
-                : 'status-inline-chip';
-              return '<span class="' + chipClass + '" title="' + escapeHtmlJs(chip.category) + '">' + escapeHtmlJs(chipLabel) + '</span>';
-            }).join('') +
-          '</div>'
-        : '';
-      const addressMarkup = addressChip
-        ? '<div><strong>Address:</strong> ' + escapeHtmlJs(addressChip.text) + '</div>'
+      const hospitalMeta = buildHospitalMetaMarkup(item);
+      const noteMarkup = item.detail && item.detail !== 'No additional notes provided.'
+        ? '<div><strong>Notes:</strong> ' + escapeHtmlJs(item.detail) + '</div>'
         : '';
       drawerBodyEl.innerHTML =
         '<div class="drawer-card">' +
@@ -1689,10 +1697,10 @@ function renderHospitalScript(divertStatus, origin) {
             '<div><strong>Status:</strong> ' + escapeHtmlJs(item.statusLabel) + '</div>' +
             '<div><strong>County:</strong> ' + escapeHtmlJs(item.county) + '</div>' +
             phoneRows +
-            addressMarkup +
-            '<div><strong>Notes:</strong> ' + escapeHtmlJs(item.detail) + '</div>' +
+            hospitalMeta.addressMarkup +
+            noteMarkup +
           '</div>' +
-          noteChipMarkup +
+          hospitalMeta.chipMarkup +
         '</div>' +
         '<div class="drawer-card">' +
           '<h3>Actions</h3>' +
@@ -1744,18 +1752,18 @@ function renderHospitalScript(divertStatus, origin) {
           const phoneText = Array.isArray(item.phones) && item.phones.length
             ? item.phones.map((phone) => escapeHtmlJs(phone.label + ': ' + phone.display)).join('<br />')
             : 'Phone not listed';
-          const chipMarkup = Array.isArray(item.noteChips) && item.noteChips.length
-            ? '<div class="status-inline-chips">' + item.noteChips.map((chip) =>
-                '<span class="status-inline-chip" title="' + escapeHtmlJs(chip.category) + '">' + escapeHtmlJs(chip.text) + '</span>'
-              ).join('') + '</div>'
+          const hospitalMeta = buildHospitalMetaMarkup(item);
+          const detailMarkup = item.detail && item.detail !== 'No additional notes provided.'
+            ? '<p>' + escapeHtmlJs(item.detail) + '</p>'
             : '';
           return '<div class="drawer-list-item">' +
             '<div class="status-tone ' + (item.tone === 'normal' ? 'normal' : '') + '">' + toneLabel + '</div>' +
             '<h4>' + escapeHtmlJs(item.facility) + '</h4>' +
             '<p>' + escapeHtmlJs(item.county) + ' County · ' + escapeHtmlJs(item.statusLabel) + '</p>' +
             '<p><strong>' + phoneText + '</strong></p>' +
-            '<p>' + escapeHtmlJs(item.detail) + '</p>' +
-            chipMarkup +
+            hospitalMeta.addressMarkup +
+            detailMarkup +
+            hospitalMeta.chipMarkup +
             '<div class="status-actions">' +
               '<button class="button" type="button" data-full-hospital-id="' + escapeHtmlJs(String(item.id)) + '">Open Details</button>' +
               '<a class="button secondary" href="' + mapHref(item.erQuery || item.mapQuery) + '" target="_blank" rel="noopener">Map</a>' +
