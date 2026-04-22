@@ -1,5 +1,6 @@
 const ALLOWED_EMAIL_DOMAINS = ["co.gloucester.nj.us", "gcemstrainingacademy.org"];
 const HEADER_LABELS = new Set(["all admin phones", "duty phones", "hospitals", "logistics"]);
+const BLOCKED_PHONE_DIGITS = new Set(["28863700"]);
 
 export function toDataUri(photoBase64) {
   if (!photoBase64) return "";
@@ -61,7 +62,12 @@ export function normalizeContactsForDisplay(contacts = []) {
       const company = String(contact.company || "").trim();
       const rawGroup = String(contact.group || "").trim();
       const phones = Array.from(
-        new Set((Array.isArray(contact.phones) ? contact.phones : []).map((phone) => formatPhoneNumber(phone)).filter(Boolean)),
+        new Set(
+          (Array.isArray(contact.phones) ? contact.phones : [])
+            .filter((phone) => !BLOCKED_PHONE_DIGITS.has(String(phone || "").replace(/\D/g, "")))
+            .map((phone) => formatPhoneNumber(phone))
+            .filter(Boolean),
+        ),
       );
       const emails = filterAllowedEmails(contact.emails || []);
 

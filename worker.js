@@ -136,10 +136,11 @@ export default {
 
     if (request.method === "GET" && url.pathname === "/events") {
       const calendar = await fetchCalendarEvents(now, url.origin);
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      const visibleEvents = calendar.yearEvents.filter(
-        (event) => event.start >= startOfMonth && event.start.getFullYear() === now.getFullYear(),
-      );
+      const todayEasternKey = getEasternDateKey(now);
+      const visibleEvents = calendar.yearEvents.filter((event) => {
+        const dayKey = event.dayKey || getEasternDateKey(new Date(event.start));
+        return dayKey >= todayEasternKey;
+      });
       return new Response(renderEventsPage(visibleEvents, now.getFullYear(), { embedded: url.searchParams.get("embed") === "1", now }), {
         headers: {
           "Content-Type": "text/html; charset=utf-8",
@@ -646,6 +647,7 @@ function parseIcsEvents(icsText) {
 function normalizeEvent(event) {
   const start = parseIcsDate(event.DTSTART);
   const end = parseIcsDate(event.DTEND) || start;
+  const now = new Date();
   const summary = cleanText(event.SUMMARY || "");
   const description = cleanText(event.DESCRIPTION || "");
   const location = cleanText(event.LOCATION || "");
@@ -660,7 +662,8 @@ function normalizeEvent(event) {
   return {
     start,
     end,
-    happeningNow: start <= new Date() && end >= new Date(),
+    dayKey: getEasternDateKey(start),
+    happeningNow: start <= now && end >= now,
     title: summary.replace(/\s*@\s*Gloucester County EMS$/i, "").trim(),
     location,
     description,
@@ -676,6 +679,15 @@ function normalizeEvent(event) {
     timeLabel: formatEventTimeRange(start, end),
     kind: classifyEvent(summary, description),
   };
+}
+
+function getEasternDateKey(value) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(value);
 }
 
 function parseIcsDate(value) {
@@ -861,7 +873,7 @@ function normalizeDivertStatusItem(item, hospitalContactMap = new Map()) {
 function shouldIncludeHospital(item) {
   return (
     ["Gloucester", "Camden"].includes(item.county) ||
-    ["Inspira Medical Center Elmer", "Inspira Medical Center Vineland"].includes(item.facility)
+    ["Inspira Medical Center Elmer", "Inspira Medical Center Vineland", "Inspira Medical Center Mannington"].includes(item.facility)
   );
 }
 
@@ -918,6 +930,7 @@ function buildHospitalContactMap(contacts) {
   copyHospitalContactAlias(map, "Inspira Medical Center Mullica Hill", "Inspira - Mullica Hill");
   copyHospitalContactAlias(map, "Inspira Medical Center Vineland", "Inspira Vineland");
   copyHospitalContactAlias(map, "Inspira Medical Center Elmer", "Inspira Elmer");
+  copyHospitalContactAlias(map, "Inspira Medical Center Mannington", "Inspira Mannington");
   copyHospitalContactAlias(map, "Inspira Woodbury SED", "Inspira Woodbury");
   copyHospitalContactAlias(map, "Virtua Our Lady of Lourdes Hospital", "Virtua Our Lady of Lourdes");
   copyHospitalContactAlias(map, "Virtua Voorhees Hospital", "Virtua Voorhees");
@@ -991,10 +1004,6 @@ function formatPhoneDisplay(value) {
 }
 
 function renderEventsPage(events, currentYear, { embedded = false, now = new Date() } = {}) {
-  const currentMonthLabel = new Intl.DateTimeFormat("en-US", {
-    month: "long",
-    timeZone: "America/New_York",
-  }).format(now);
   const cards = events.length
     ? events
         .map(
@@ -1041,7 +1050,7 @@ function renderEventsPage(events, currentYear, { embedded = false, now = new Dat
     <section class="hero">
       <p style="margin:0 0 6px;font-size:12px;font-weight:bold;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.7);">Gloucester County EMS</p>
       <h1>${escapeHtml(String(currentYear))} Events</h1>
-      <p style="margin:10px 0 0;color:rgba(255,255,255,.88);">This view starts with ${escapeHtml(currentMonthLabel)} and continues through the end of ${escapeHtml(String(currentYear))}, with live highlighting for anything happening right now.</p>
+      <p style="margin:10px 0 0;color:rgba(255,255,255,.88);">Upcoming events from today through the end of the year, updated from the live calendar feed.</p>
     </section>
     <section class="grid">${cards}</section>
   </div>

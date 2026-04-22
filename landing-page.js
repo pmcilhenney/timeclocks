@@ -694,7 +694,9 @@ export function renderLandingPage({
     .drawer-body.embedded {
       padding: 0;
       overflow: hidden;
-      display: block;
+      display: flex;
+      flex: 1 1 auto;
+      min-height: 0;
     }
     .drawer-card {
       border: 1px solid var(--line);
@@ -1097,10 +1099,18 @@ function renderContentDrawerScript() {
     const contentDrawerFrameEl = document.getElementById('contentDrawerFrame');
     const contentDrawerCloseEl = document.getElementById('contentDrawerClose');
 
+    function sizeContentDrawerFrame() {
+      if (!contentDrawerEl || !contentDrawerFrameEl) return;
+      const headEl = contentDrawerEl.querySelector('.drawer-head');
+      const availableHeight = Math.max(320, contentDrawerEl.clientHeight - (headEl ? headEl.offsetHeight : 0));
+      contentDrawerFrameEl.style.height = availableHeight + 'px';
+    }
+
     function openContentDrawer(src, title, subtitle) {
       if (!contentOverlayEl || !contentDrawerEl || !contentDrawerFrameEl) return;
       contentDrawerTitleEl.textContent = title || 'Directory';
       contentDrawerSubtitleEl.textContent = subtitle || '';
+      sizeContentDrawerFrame();
       if (src) contentDrawerFrameEl.src = src;
       contentOverlayEl.classList.add('open');
       contentDrawerEl.classList.add('open');
@@ -1127,6 +1137,7 @@ function renderContentDrawerScript() {
 
     if (contentOverlayEl) contentOverlayEl.addEventListener('click', closeContentDrawer);
     if (contentDrawerCloseEl) contentDrawerCloseEl.addEventListener('click', closeContentDrawer);
+    window.addEventListener('resize', sizeContentDrawerFrame);
     document.addEventListener('keydown', (event) => {
       const trigger = event.target.closest ? event.target.closest('[data-drawer-src]') : null;
       if (trigger && (event.key === 'Enter' || event.key === ' ')) {
@@ -1653,13 +1664,17 @@ function renderHospitalStyles() {
       border-radius: 0;
       overflow: hidden;
       background: #f8fbff;
-      height: 100%;
-      min-height: 100%;
+      display: flex;
+      flex: 1 1 auto;
+      min-height: 0;
+      height: auto;
     }
     .drawer-frame iframe {
       display: block;
+      flex: 1 1 auto;
       width: 100%;
       height: 100%;
+      min-height: 100%;
       border: 0;
       background: #fff;
     }
