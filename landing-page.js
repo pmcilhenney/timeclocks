@@ -600,6 +600,109 @@ export function renderLandingPage({
       gap: 8px;
       margin-top: 12px;
     }
+    .hospital-card {
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      padding: 10px;
+      grid-template-columns: 56px 1fr;
+      gap: 10px;
+      min-height: 112px;
+    }
+    .hospital-card:hover,
+    .hospital-card:focus-visible {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 28px rgba(13, 37, 64, 0.1);
+      outline: none;
+    }
+    .status-pill-topline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .hospital-card h3 {
+      margin: 0 0 4px;
+      color: #14365a;
+      font-size: 16px;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+    }
+    .hospital-card .status-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+    }
+    .hospital-card .status-tone {
+      margin: 0;
+      padding: 5px 9px;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+    .status-tone.normal {
+      background: #27c05d;
+      color: #fff;
+    }
+    .status-tone.critical {
+      background: #d53a3a;
+      color: #fff;
+    }
+    .status-tone.warning {
+      background: #d08924;
+      color: #fff;
+    }
+    .hospital-note {
+      margin-top: 4px;
+      color: #526273;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .hospital-address {
+      margin-top: 4px;
+      color: #526273;
+      font-size: 12px;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .status-inline-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    .status-inline-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: #eef5ff;
+      color: #14365a;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
+      max-width: 100%;
+    }
+    .status-inline-chip.code {
+      background: #e8f6ef;
+      color: #17603d;
+    }
+    .hospital-phone {
+      margin-top: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1f5ea7;
+      line-height: 1.35;
+    }
+    .hospital-phone strong {
+      color: #14365a;
+    }
     .status-panel-actions {
       display: flex;
       flex-wrap: wrap;

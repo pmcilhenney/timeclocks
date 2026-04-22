@@ -872,8 +872,8 @@ function normalizeDivertStatusItem(item, hospitalContactMap = new Map()) {
     reason,
     comments,
     colorCode,
-    tone: mapDivertTone(colorCode),
-    toneRank: mapDivertToneRank(colorCode),
+    tone: mapDivertTone(status, colorCode),
+    toneRank: mapDivertToneRank(status, colorCode),
     brand: inferHospitalBrand(facility),
     photoUrl: hospitalContact.photoUrl || "",
     noteChips,
@@ -904,15 +904,28 @@ function inferHospitalBrand(facility) {
   return "";
 }
 
-function mapDivertTone(colorCode) {
-  if (["RED", "BLACK"].includes(colorCode)) return "critical";
-  if (["ORANGE", "YELLOW", "PURPLE", "BLUE", "WHITE"].includes(colorCode)) return "warning";
+function mapDivertTone(status, colorCode) {
+  const normalizedStatus = cleanText(status || "");
+  const normalizedColorCode = cleanText(colorCode || "GREEN").toUpperCase();
+
+  if (normalizedStatus.toLowerCase() === "normal") return "normal";
+  if (normalizedStatus.toLowerCase() === "closed") return "critical";
+  if (
+    ["SPECIALTY", "PSYCHIATRIC", "MEDICAL", "SURGICAL", "TRAUMA", "STEMI", "STROKE", "PEDIATRIC", "OB", "BURN"].includes(
+      normalizedStatus.toUpperCase(),
+    )
+  ) {
+    return "critical";
+  }
+  if (["RED", "ORANGE", "YELLOW", "PURPLE", "BLUE", "WHITE"].includes(normalizedColorCode)) return "warning";
+  if (normalizedColorCode === "BLACK") return "normal";
   return "normal";
 }
 
-function mapDivertToneRank(colorCode) {
-  if (["RED", "BLACK"].includes(colorCode)) return 0;
-  if (["ORANGE", "YELLOW", "PURPLE", "BLUE", "WHITE"].includes(colorCode)) return 1;
+function mapDivertToneRank(status, colorCode) {
+  const tone = mapDivertTone(status, colorCode);
+  if (tone === "critical") return 0;
+  if (tone === "warning") return 1;
   return 2;
 }
 
