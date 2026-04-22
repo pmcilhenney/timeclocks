@@ -1,80 +1,8 @@
 import { escapeHtml } from "./directory-page.js";
-
-function toDataUri(photoBase64) {
-  if (!photoBase64) return "";
-  return `data:image/png;base64,${photoBase64}`;
-}
-
-function formatPhoneNumber(value) {
-  const digits = String(value || "").replace(/\D/g, "");
-  if (!digits) return "";
-
-  if (digits.length === 11 && digits.startsWith("1")) {
-    return formatPhoneNumber(digits.slice(1));
-  }
-
-  if (digits.length === 10) {
-    return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-  }
-
-  return String(value || "").trim();
-}
-
-function firstPhoneHref(phones) {
-  const raw = Array.isArray(phones) ? phones.find(Boolean) : "";
-  const normalized = String(raw || "").replace(/[^\d+]/g, "");
-  return normalized ? `tel:${normalized}` : "";
-}
-
-function firstEmailHref(emails) {
-  const raw = Array.isArray(emails) ? emails.find(Boolean) : "";
-  return raw ? `mailto:${raw}` : "";
-}
+import { normalizeContactsForDisplay } from "./contacts-utils.js";
 
 export function renderContactsPage({ contacts = [] } = {}) {
-  const normalizedContacts = contacts
-    .map((contact) => {
-      const phones = Array.isArray(contact.phones)
-        ? Array.from(new Set(contact.phones.map((phone) => formatPhoneNumber(phone)).filter(Boolean)))
-        : [];
-      const emails = Array.isArray(contact.emails)
-        ? Array.from(new Set(contact.emails.map((email) => String(email || "").trim()).filter(Boolean)))
-        : [];
-      const name = String(contact.name || "").trim();
-      const subtitle = String(contact.subtitle || "").trim();
-      const company = String(contact.company || "").trim();
-      const rawGroup = String(contact.group || "").trim();
-      const lowerGroup = rawGroup.toLowerCase();
-      const lowerName = name.toLowerCase();
-
-      if (!name) return null;
-      if (!phones.length && !emails.length) return null;
-      if (
-        ["all admin phones", "duty phones", "hospitals", "logistics"].includes(lowerName) ||
-        ["all admin phones", "duty phones", "hospitals", "logistics"].includes(lowerGroup)
-      ) {
-        return null;
-      }
-
-      const displayGroup =
-        lowerGroup === "hospital"
-          ? "Hospitals"
-          : rawGroup || subtitle || company || "Contacts";
-
-      return {
-        id: String(contact.id || ""),
-        name,
-        subtitle: subtitle || company || "GCEMS contact",
-        group: displayGroup,
-        company,
-        phones,
-        emails,
-        photoUrl: toDataUri(contact.photoBase64),
-        phoneHref: firstPhoneHref(phones),
-        emailHref: firstEmailHref(emails),
-      };
-    })
-    .filter(Boolean);
+  const normalizedContacts = normalizeContactsForDisplay(contacts);
 
   const payload = JSON.stringify(
     normalizedContacts.map((contact) => ({

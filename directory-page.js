@@ -1,3 +1,5 @@
+import { buildUnitPhoneMap } from "./contacts-utils.js";
+
 const DIRECTORY_DATA = [
   { group: "stations", station: "ODS", address: "HQ - 1200 N. Delsea Drive, Clayton", map: "https://goo.gl/maps/DAkjtC1srqQNDWec9", unit: "BLS 100", phone: "856-364-5761" },
   { group: "stations", station: "ODS", address: "HQ - 1200 N. Delsea Drive, Clayton", map: "https://goo.gl/maps/DAkjtC1srqQNDWec9", unit: "BLS 200", phone: "856-508-0272" },
@@ -47,8 +49,17 @@ function escapeHtml(value) {
     .replaceAll('"', "&quot;");
 }
 
-export function renderDirectoryPage({ streetViewBaseUrl = "" } = {}) {
-  const payload = JSON.stringify(DIRECTORY_DATA).replaceAll("<", "\\u003c");
+export function renderDirectoryPage({ streetViewBaseUrl = "", contacts = [] } = {}) {
+  const unitPhoneMap = buildUnitPhoneMap(contacts);
+  const resolvedDirectoryData = DIRECTORY_DATA.map((item) => {
+    const override = unitPhoneMap.get(String(item.unit || "").trim());
+    if (!override?.phone) return item;
+    return {
+      ...item,
+      phone: override.phone,
+    };
+  });
+  const payload = JSON.stringify(resolvedDirectoryData).replaceAll("<", "\\u003c");
 
   return `<!DOCTYPE html>
 <html lang="en">

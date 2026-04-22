@@ -24,6 +24,7 @@ export function renderLandingPage({
   nextImageLabel,
   nowIso,
   events = [],
+  currentYear = new Date().getFullYear(),
   refresherEvents = [],
   divertStatus = null,
 }) {
@@ -33,11 +34,13 @@ export function renderLandingPage({
   const refresherIconUrl = `${origin}/refresher-icon`;
   const contactsIconUrl = `${origin}/contacts-icon?v=20260421c`;
   const stationDirectoryIconUrl = "https://records.gcemstrainingacademy.org/images/gcems_logo.png";
-  const eventCards = renderEventCards(events);
+  const eventCards = renderEventCards(events, currentYear, origin);
   const refresherScheduleMarkup = renderRefresherSchedule(refresherEvents);
   const divertMarkup = renderDivertSection(divertStatus, origin);
   const hospitalDrawerMarkup = renderHospitalDrawer();
   const hospitalScript = renderHospitalScript(divertStatus, origin);
+  const contentDrawerMarkup = renderContentDrawer();
+  const contentDrawerScript = renderContentDrawerScript();
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -147,6 +150,9 @@ export function renderLandingPage({
     .quick-card summary::-webkit-details-marker {
       display: none;
     }
+    .quick-card.action {
+      cursor: pointer;
+    }
     .quick-top {
       display: flex;
       align-items: center;
@@ -169,6 +175,15 @@ export function renderLandingPage({
     }
     .logo-wrap.contacts {
       background: linear-gradient(135deg, #fffdf9 0%, #eef4ff 100%);
+      padding: 6px;
+    }
+    .logo-wrap.contacts img {
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      object-fit: cover;
+      object-position: center;
+      background: linear-gradient(135deg, #ffffff 0%, #eef4ff 100%);
     }
     .logo-wrap.ems1 {
       background: linear-gradient(135deg, #1d64c0 0%, #2f86ef 100%);
@@ -362,7 +377,7 @@ export function renderLandingPage({
     }
     .events-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
       padding: 18px;
     }
@@ -379,6 +394,10 @@ export function renderLandingPage({
     .event-card:hover {
       transform: translateY(-2px);
       box-shadow: 0 16px 32px rgba(13, 37, 64, 0.1);
+    }
+    .event-card.action {
+      cursor: pointer;
+      text-align: left;
     }
     .event-card[open] {
       border-color: #c8d9ee;
@@ -714,11 +733,9 @@ export function renderLandingPage({
       background: #f8fbff;
     }
     @media (max-width: 1120px) {
-      .quick-grid,
+      .quick-grid { grid-template-columns: 1fr 1fr; }
       .events-grid,
-      .status-grid {
-        grid-template-columns: 1fr 1fr;
-      }
+      .status-grid { grid-template-columns: 1fr 1fr; }
       .training-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 760px) {
@@ -860,28 +877,17 @@ export function renderLandingPage({
             </div>
           </details>
 
-          <details class="quick-card">
-            <summary>
-              <div class="quick-top">
-                <div class="logo-wrap contacts">
-                  <img src="${contactsIconUrl}" alt="GCEMS Contacts icon" />
-                </div>
-                <div class="quick-copy">
-                  <h3>GCEMS Contacts</h3>
-                  <p>Open the live browser directory generated from the current GCEMS contacts feed.</p>
-                </div>
+          <article class="quick-card action" tabindex="0" role="button" data-drawer-src="${contactsUrl}" data-drawer-title="GCEMS Contacts" data-drawer-subtitle="Live browser directory generated from the current contacts feed.">
+            <div class="quick-top" style="padding:16px 18px;">
+              <div class="logo-wrap contacts">
+                <img src="${contactsIconUrl}" alt="GCEMS Contacts icon" />
               </div>
-            </summary>
-            <div class="quick-body">
-              <div class="quick-meta">
-                <span class="quick-chip">Live Directory</span>
-                <span class="quick-chip">Phone and Email</span>
-              </div>
-              <div class="button-row">
-                <a class="button" href="${contactsUrl}" target="_blank" rel="noopener">Open Contacts</a>
+              <div class="quick-copy">
+                <h3>GCEMS Contacts</h3>
+                <p>Open the live browser directory generated from the current GCEMS contacts feed.</p>
               </div>
             </div>
-          </details>
+          </article>
 
           <details class="quick-card">
             <summary>
@@ -980,12 +986,14 @@ export function renderLandingPage({
     </section>
   </div>
   ${hospitalDrawerMarkup}
+  ${contentDrawerMarkup}
   ${hospitalScript}
+  ${contentDrawerScript}
 </body>
 </html>`;
 }
 
-function renderEventCards(events) {
+function renderEventCards(events, currentYear, origin) {
   if (!events.length) {
     return `<div class="event-card" style="grid-column: 1 / -1;">
       <summary style="display:block;padding:14px;">
@@ -996,8 +1004,7 @@ function renderEventCards(events) {
     </div>`;
   }
 
-  return events
-    .map((event) => {
+  const eventMarkup = events.map((event) => {
       const statusTag = event.cancelled
         ? `<span class="event-tag cancelled">Cancelled</span>`
         : `<span class="event-tag">${escapeHtml(event.kind)}</span>`;
@@ -1034,6 +1041,97 @@ function renderEventCards(events) {
       </details>`;
     })
     .join("");
+
+  return `${eventMarkup}<button class="event-card action" type="button" data-drawer-src="${origin}/events" data-drawer-title="${escapeHtml(
+    String(currentYear),
+  )} Events" data-drawer-subtitle="Every scheduled event for the current calendar year.">
+    <div style="padding:12px 14px;">
+      <div class="event-meta">
+        <span class="event-tag">${escapeHtml(String(currentYear))}</span>
+        <span class="event-tag">Calendar</span>
+      </div>
+      <h3>All ${escapeHtml(String(currentYear))} Events</h3>
+      <p class="event-inline">
+        <span><strong>Open full schedule</strong></span>
+        <span>Load the complete current-year calendar in the drawer.</span>
+      </p>
+    </div>
+  </button>`;
+}
+
+function renderContentDrawer() {
+  return `<div class="overlay" id="contentOverlay"></div>
+  <aside class="drawer" id="contentDrawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div class="drawer-head-top">
+        <div>
+          <h2 id="contentDrawerTitle">Directory</h2>
+          <p id="contentDrawerSubtitle"></p>
+        </div>
+        <button class="close" id="contentDrawerClose" aria-label="Close drawer content">×</button>
+      </div>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-frame">
+        <iframe id="contentDrawerFrame" src="about:blank" loading="lazy"></iframe>
+      </div>
+    </div>
+  </aside>`;
+}
+
+function renderContentDrawerScript() {
+  return `<script>
+    const contentOverlayEl = document.getElementById('contentOverlay');
+    const contentDrawerEl = document.getElementById('contentDrawer');
+    const contentDrawerTitleEl = document.getElementById('contentDrawerTitle');
+    const contentDrawerSubtitleEl = document.getElementById('contentDrawerSubtitle');
+    const contentDrawerFrameEl = document.getElementById('contentDrawerFrame');
+    const contentDrawerCloseEl = document.getElementById('contentDrawerClose');
+
+    function openContentDrawer(src, title, subtitle) {
+      if (!contentOverlayEl || !contentDrawerEl || !contentDrawerFrameEl) return;
+      contentDrawerTitleEl.textContent = title || 'Directory';
+      contentDrawerSubtitleEl.textContent = subtitle || '';
+      if (src) contentDrawerFrameEl.src = src;
+      contentOverlayEl.classList.add('open');
+      contentDrawerEl.classList.add('open');
+      contentDrawerEl.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeContentDrawer() {
+      if (!contentOverlayEl || !contentDrawerEl) return;
+      contentOverlayEl.classList.remove('open');
+      contentDrawerEl.classList.remove('open');
+      contentDrawerEl.setAttribute('aria-hidden', 'true');
+    }
+
+    document.addEventListener('click', (event) => {
+      const trigger = event.target.closest('[data-drawer-src]');
+      if (!trigger) return;
+      event.preventDefault();
+      openContentDrawer(
+        trigger.getAttribute('data-drawer-src'),
+        trigger.getAttribute('data-drawer-title'),
+        trigger.getAttribute('data-drawer-subtitle'),
+      );
+    });
+
+    if (contentOverlayEl) contentOverlayEl.addEventListener('click', closeContentDrawer);
+    if (contentDrawerCloseEl) contentDrawerCloseEl.addEventListener('click', closeContentDrawer);
+    document.addEventListener('keydown', (event) => {
+      const trigger = event.target.closest ? event.target.closest('[data-drawer-src]') : null;
+      if (trigger && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        openContentDrawer(
+          trigger.getAttribute('data-drawer-src'),
+          trigger.getAttribute('data-drawer-title'),
+          trigger.getAttribute('data-drawer-subtitle'),
+        );
+        return;
+      }
+      if (event.key === 'Escape') closeContentDrawer();
+    });
+  </script>`;
 }
 
 export function renderHospitalStatusPage({ origin, nowIso, divertStatus = null }) {
@@ -1208,7 +1306,7 @@ function renderHospitalCards(items, origin, options = {}) {
           : item.tone === "warning"
             ? "background:#d08924;color:#ffffff;"
             : "background:#27c05d;color:#ffffff;";
-      const iconUrl = item.brand ? `${origin}/hospital-icon/${encodeURIComponent(item.brand)}` : "";
+      const iconUrl = item.photoUrl || (item.brand ? `${origin}/hospital-icon/${encodeURIComponent(item.brand)}` : "");
       const logoMarkup = iconUrl
         ? `<div class="status-logo"><img src="${iconUrl}" alt="${escapeHtml(item.facility)} logo" /></div>`
         : `<div class="status-logo" aria-hidden="true"></div>`;
@@ -1541,6 +1639,20 @@ function renderHospitalStyles() {
     .drawer-list-item { border:1px solid #dbe3ee; border-radius:16px; padding:12px; background:#fff; }
     .drawer-list-item h4 { margin:0 0 6px; color:#14365a; font-size:15px; }
     .drawer-list-item p { margin:0; color:#5e6977; font-size:13px; line-height:1.5; }
+    .drawer-frame {
+      border: 1px solid #dbe3ee;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #f8fbff;
+      min-height: calc(100vh - 190px);
+    }
+    .drawer-frame iframe {
+      display: block;
+      width: 100%;
+      height: calc(100vh - 190px);
+      border: 0;
+      background: #fff;
+    }
     @media (max-width:1320px) { .status-grid.wallboard { grid-template-columns:repeat(3,minmax(0,1fr)); } }
     @media (max-width:1120px) { .status-grid { grid-template-columns:1fr 1fr; } }
     @media (max-width:760px) {
