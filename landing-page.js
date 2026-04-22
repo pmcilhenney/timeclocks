@@ -1487,6 +1487,13 @@ function renderDivertSection(divertStatus, origin, options = {}) {
       <button class="button" type="button" id="openAllHospitals">All Hospitals</button>
     </div>`
     }
+    ${
+      isStandalone
+        ? `<div class="status-panel-actions">
+      <input class="status-search" id="hospitalStatusSearch" type="search" placeholder="Search hospital, notes, capabilities, codes, or status" />
+    </div>`
+        : ""
+    }
     <div class="status-grid ${isStandalone ? "wallboard" : ""}">${renderHospitalCards(divertStatus.items, origin, {
       standalone: isStandalone,
     })}</div>
@@ -1517,13 +1524,24 @@ function renderHospitalCards(items, origin, options = {}) {
         : `<div class="status-logo" aria-hidden="true"></div>`;
 
       if (isStandalone) {
-        return `<article class="status-card wallboard ${escapeHtml(item.tone)}">
+        const noteChipMarkup = Array.isArray(item.noteChips) && item.noteChips.length
+          ? `<div class="status-inline-chips">${item.noteChips
+              .map(
+                (chip) =>
+                  `<span class="status-inline-chip" title="${escapeHtml(chip.category)}">${escapeHtml(chip.text)}</span>`,
+              )
+              .join("")}</div>`
+          : "";
+        return `<article class="status-card wallboard ${escapeHtml(item.tone)}" data-hospital-search="${escapeHtml(
+          item.searchText || "",
+        )}">
           ${logoMarkup}
           <div class="status-copy">
             <div class="status-tone">${escapeHtml(toneLabel)}</div>
             <h3>${escapeHtml(item.facility)}</h3>
             <p class="status-line wallboard-status">${escapeHtml(item.statusLabel)}</p>
             <p class="status-line wallboard-reason">${escapeHtml(item.detail)}</p>
+            ${noteChipMarkup}
           </div>
         </article>`;
       }
@@ -1540,9 +1558,17 @@ function renderHospitalCards(items, origin, options = {}) {
               .join("")
           : `<p class="status-line hospital-phone">Phone not listed</p>`;
 
+      const noteChipMarkup = Array.isArray(item.noteChips) && item.noteChips.length
+        ? `<div class="status-inline-chips">${item.noteChips
+            .map(
+              (chip) =>
+                `<span class="status-inline-chip" title="${escapeHtml(chip.category)}">${escapeHtml(chip.text)}</span>`,
+            )
+            .join("")}</div>`
+        : "";
       return `<article class="status-card hospital-card ${escapeHtml(item.tone)}" style="${toneCardStyle}" data-hospital-id="${escapeHtml(
         String(item.id),
-      )}" role="button" tabindex="0" aria-label="Open hospital details for ${escapeHtml(item.facility)}">
+      )}" data-hospital-search="${escapeHtml(item.searchText || "")}" role="button" tabindex="0" aria-label="Open hospital details for ${escapeHtml(item.facility)}">
         ${logoMarkup}
         <div class="status-copy">
           <div class="status-pill-topline">
@@ -1551,6 +1577,7 @@ function renderHospitalCards(items, origin, options = {}) {
           <h3>${escapeHtml(item.facility)}</h3>
           ${phoneMarkup}
           <p class="status-line status-line-detail hospital-note">${escapeHtml(item.detail)}</p>
+          ${noteChipMarkup}
         </div>
       </article>`;
     })
@@ -1624,6 +1651,13 @@ function renderHospitalScript(divertStatus, origin) {
             )
             .join('')
         : '';
+      const noteChipMarkup = Array.isArray(item.noteChips) && item.noteChips.length
+        ? '<div class="status-inline-chips">' +
+            item.noteChips.map((chip) =>
+              '<span class="status-inline-chip" title="' + escapeHtmlJs(chip.category) + '">' + escapeHtmlJs(chip.text) + '</span>'
+            ).join('') +
+          '</div>'
+        : '';
       drawerBodyEl.innerHTML =
         '<div class="drawer-card">' +
           '<h3>Current Status</h3>' +
@@ -1633,6 +1667,7 @@ function renderHospitalScript(divertStatus, origin) {
             phoneRows +
             '<div><strong>Notes:</strong> ' + escapeHtmlJs(item.detail) + '</div>' +
           '</div>' +
+          noteChipMarkup +
         '</div>' +
         '<div class="drawer-card">' +
           '<h3>Actions</h3>' +
@@ -1650,7 +1685,7 @@ function renderHospitalScript(divertStatus, origin) {
       drawerSubtitleEl.textContent = (hospitalData.allCount || hospitalData.allItems.length || 0) + ' hospitals available';
       drawerBodyEl.innerHTML =
         '<div class="drawer-card">' +
-          '<input class="status-search" id="hospitalFeedSearch" type="search" placeholder="Search hospital, county, status, or notes" />' +
+          '<input class="status-search" id="hospitalFeedSearch" type="search" placeholder="Search hospital, county, status, notes, capabilities, or codes" />' +
           '<div style="height:10px"></div>' +
           '<select class="status-sort" id="hospitalFeedSort">' +
             '<option value="tone">Sort by status</option>' +
@@ -1669,7 +1704,7 @@ function renderHospitalScript(divertStatus, origin) {
         const sortBy = sortEl.value;
         const items = hospitalData.allItems
           .filter((item) => {
-            const haystack = [item.facility, item.county, item.statusLabel, item.detail].join(' ').toLowerCase();
+            const haystack = [item.searchText || item.facility, item.county, item.statusLabel, item.detail].join(' ').toLowerCase();
             return !query || haystack.includes(query);
           })
           .slice()
@@ -1684,12 +1719,18 @@ function renderHospitalScript(divertStatus, origin) {
           const phoneText = Array.isArray(item.phones) && item.phones.length
             ? item.phones.map((phone) => escapeHtmlJs(phone.label + ': ' + phone.display)).join('<br />')
             : 'Phone not listed';
+          const chipMarkup = Array.isArray(item.noteChips) && item.noteChips.length
+            ? '<div class="status-inline-chips">' + item.noteChips.map((chip) =>
+                '<span class="status-inline-chip" title="' + escapeHtmlJs(chip.category) + '">' + escapeHtmlJs(chip.text) + '</span>'
+              ).join('') + '</div>'
+            : '';
           return '<div class="drawer-list-item">' +
             '<div class="status-tone ' + (item.tone === 'normal' ? 'normal' : '') + '">' + toneLabel + '</div>' +
             '<h4>' + escapeHtmlJs(item.facility) + '</h4>' +
             '<p>' + escapeHtmlJs(item.county) + ' County · ' + escapeHtmlJs(item.statusLabel) + '</p>' +
             '<p><strong>' + phoneText + '</strong></p>' +
             '<p>' + escapeHtmlJs(item.detail) + '</p>' +
+            chipMarkup +
             '<div class="status-actions">' +
               '<button class="button" type="button" data-full-hospital-id="' + escapeHtmlJs(String(item.id)) + '">Open Details</button>' +
               '<a class="button secondary" href="' + mapHref(item.erQuery || item.mapQuery) + '" target="_blank" rel="noopener">Map</a>' +
@@ -1745,6 +1786,16 @@ function renderHospitalScript(divertStatus, origin) {
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') closeDrawer();
     });
+    const standaloneSearchEl = document.getElementById('hospitalStatusSearch');
+    if (standaloneSearchEl) {
+      standaloneSearchEl.addEventListener('input', () => {
+        const query = String(standaloneSearchEl.value || '').trim().toLowerCase();
+        document.querySelectorAll('[data-hospital-search]').forEach((card) => {
+          const haystack = String(card.getAttribute('data-hospital-search') || '').toLowerCase();
+          card.hidden = Boolean(query) && !haystack.includes(query);
+        });
+      });
+    }
   </script>`;
 }
 
@@ -1813,6 +1864,8 @@ function renderHospitalStyles() {
     .status-tone.critical { background:#d53a3a; color:#fff; }
     .status-tone.warning { background:#d08924; color:#fff; }
     .hospital-note { margin-top:4px; -webkit-line-clamp:3; color:#526273; }
+    .status-inline-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+    .status-inline-chip { display:inline-flex; align-items:center; padding:5px 9px; border-radius:999px; background:#eef5ff; color:#14365a; font-size:11px; font-weight:700; line-height:1.2; }
     .status-card h3 { margin:0 0 4px; color:#14365a; font-size:15px; line-height:1.2; }
     .status-card.wallboard h3 { font-size:21px; margin:0 0 8px; line-height:1.08; letter-spacing:-0.03em; min-height:68px; }
     .status-line { margin:0; color:#5e6977; font-size:12px; line-height:1.38; }

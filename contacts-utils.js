@@ -61,6 +61,10 @@ export function normalizeContactsForDisplay(contacts = []) {
       const subtitle = String(contact.subtitle || "").trim();
       const company = String(contact.company || "").trim();
       const jobTitle = String(contact.jobTitle || "").trim();
+      const capabilities = String(contact.capabilities || "").trim();
+      const doorCode = String(contact.doorCode || "").trim();
+      const loungeCode = String(contact.loungeCode || "").trim();
+      const workAddress = String(contact.workAddress || "").trim();
       const rawGroup = String(contact.group || "").trim();
       const phones = Array.from(
         new Set(
@@ -84,6 +88,11 @@ export function normalizeContactsForDisplay(contacts = []) {
         group: inferContactGroup(contact),
         sourceGroup: rawGroup,
         company,
+        notes: String(contact.notes || "").trim(),
+        capabilities,
+        doorCode,
+        loungeCode,
+        workAddress,
         phones,
         emails,
         photoBase64: String(contact.photoBase64 || "").trim(),

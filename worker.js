@@ -455,7 +455,12 @@ async function fetchContactsFeed(now) {
       subtitle: cleanText(item.subtitle || ""),
       jobTitle: cleanText(item.jobTitle || item.job_title || ""),
       group: cleanText(item.group || ""),
-      company: cleanText(item.company || ""),
+      company: cleanText(item.company || item.organization || ""),
+      notes: cleanText(item.notes || item.note || item.Notes || ""),
+      capabilities: cleanText(item.managerName || item.manager || ""),
+      doorCode: cleanText(item.profession || ""),
+      loungeCode: cleanText(item.mileage || ""),
+      workAddress: formatAddress(item.busAddress || item.workAddress || {}),
       phones: Array.isArray(item.phones) ? item.phones.map((phone) => cleanText(phone)).filter(Boolean) : [],
       emails: Array.isArray(item.emails) ? item.emails.map((email) => cleanText(email)).filter(Boolean) : [],
       photoBase64: cleanText(item.photoBase64 || ""),
@@ -856,6 +861,8 @@ function normalizeDivertStatusItem(item, hospitalContactMap = new Map()) {
     ? phones.map((entry) => `${entry.label}: ${entry.display}`).join(" • ")
     : "Phone not listed";
   const primaryPhone = phones.find((entry) => entry.href) || null;
+  const noteChips = Array.isArray(hospitalContact.noteChips) ? hospitalContact.noteChips : [];
+  const noteSearchText = noteChips.map((chip) => `${chip.category} ${chip.text}`).join(" ");
 
   return {
     id: cleanText(item.id || facility),
@@ -869,11 +876,13 @@ function normalizeDivertStatusItem(item, hospitalContactMap = new Map()) {
     toneRank: mapDivertToneRank(colorCode),
     brand: inferHospitalBrand(facility),
     photoUrl: hospitalContact.photoUrl || "",
+    noteChips,
     statusLabel: [status, reason].filter(Boolean).join(" • "),
     detail: comments || "No additional notes provided.",
     phones,
     phoneDisplay,
     phoneHref: primaryPhone?.href || "",
+    searchText: [facility, county, status, reason, comments, noteSearchText, phoneDisplay].filter(Boolean).join(" "),
     mapQuery: `${facility}, ${county} County, NJ`,
     erQuery: `${facility} emergency room, ${county} County, NJ`,
   };
@@ -927,6 +936,7 @@ function buildHospitalContactMap(contacts) {
       addHospitalContactAlias(map, alias, {
         phones: phoneEntries,
         photoUrl: contact.photoUrl || toDataUri(contact.photoBase64),
+        noteChips: buildHospitalMetaChips(contact),
       });
     }
   }
@@ -964,7 +974,7 @@ function addHospitalContactAlias(map, name, contactData) {
   const cleanPhones = Array.isArray(contactData?.phones) ? contactData.phones.filter(Boolean) : [];
   if (!normalizedName || !cleanPhones.length) return;
 
-  const existing = map.get(normalizedName) || { phones: [], photoUrl: "" };
+  const existing = map.get(normalizedName) || { phones: [], photoUrl: "", noteChips: [] };
   const seen = new Set(existing.phones.map((entry) => `${entry.label}|${entry.display}|${entry.href}`));
 
   for (const phone of cleanPhones) {
@@ -979,6 +989,17 @@ function addHospitalContactAlias(map, name, contactData) {
     existing.photoUrl = contactData.photoUrl;
   }
 
+  if (Array.isArray(contactData?.noteChips)) {
+    const seenChipKeys = new Set(existing.noteChips.map((chip) => `${chip.category}|${chip.text}`));
+    for (const chip of contactData.noteChips) {
+      const key = `${chip.category}|${chip.text}`;
+      if (!seenChipKeys.has(key)) {
+        existing.noteChips.push(chip);
+        seenChipKeys.add(key);
+      }
+    }
+  }
+
   map.set(normalizedName, existing);
 }
 
@@ -989,7 +1010,87 @@ function copyHospitalContactAlias(map, targetName, sourceName) {
 }
 
 function lookupHospitalContact(facility, hospitalContactMap) {
-  return hospitalContactMap.get(normalizeKey(facility)) || { phones: [], photoUrl: "" };
+  return hospitalContactMap.get(normalizeKey(facility)) || { phones: [], photoUrl: "", noteChips: [] };
+}
+
+function buildHospitalMetaChips(contact) {
+  const chips = [];
+
+  if (contact.workAddress) {
+    chips.push({ category: "Address", text: cleanText(contact.workAddress) });
+  }
+
+  if (contact.doorCode) {
+    chips.push({ category: "Door", text: cleanText(contact.doorCode) });
+  }
+
+  if (contact.loungeCode) {
+    chips.push({ category: "Lounge", text: cleanText(contact.loungeCode) });
+  }
+
+  if (contact.capabilities) {
+    contact.capabilities
+      .split(/,|\//g)
+      .map((item) => cleanText(item))
+      .filter(Boolean)
+      .forEach((item) => chips.push({ category: "Capability", text: item }));
+  }
+
+  return [...chips, ...parseHospitalNoteChips(contact.notes || "")];
+}
+
+function parseHospitalNoteChips(notes) {
+  const source = cleanText(notes || "");
+  if (!source) return [];
+
+  const parts = source
+    .split(/\n|;|\|/g)
+    .map((part) => cleanText(part))
+    .filter(Boolean);
+
+  const chips = [];
+  for (const part of parts) {
+    const match = part.match(/^\s*([^:]+):\s*(.+)\s*$/);
+    if (!match) continue;
+
+    const rawLabel = match[1].trim();
+    const rawValue = match[2].trim();
+    const labelKey = rawLabel.toLowerCase();
+    if (!rawValue) continue;
+
+    if (labelKey.includes("address")) {
+      chips.push({ category: "Address", text: rawValue });
+      continue;
+    }
+    if (labelKey.includes("door")) {
+      chips.push({ category: "Door", text: rawValue });
+      continue;
+    }
+    if (labelKey.includes("lounge")) {
+      chips.push({ category: "Lounge", text: rawValue });
+      continue;
+    }
+    if (labelKey.includes("capab")) {
+      rawValue
+        .split(/,|\//g)
+        .map((item) => cleanText(item))
+        .filter(Boolean)
+        .forEach((item) => chips.push({ category: "Capability", text: item }));
+      continue;
+    }
+
+    chips.push({ category: rawLabel, text: rawValue });
+  }
+
+  return chips;
+}
+
+function formatAddress(address) {
+  if (!address || typeof address !== "object") return "";
+  return [address.street, address.city, address.state, address.zip, address.country]
+    .map((part) => cleanText(part || ""))
+    .filter(Boolean)
+    .join(", ");
 }
 
 function toPhoneHref(value) {
