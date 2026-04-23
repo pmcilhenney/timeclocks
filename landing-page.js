@@ -16,6 +16,7 @@ const EXTERNAL_LINKS = {
     "https://zoll.emscharts.com/account/Content/images/zoll-emsCHARTS-restricted.png",
   emailLogo:
     "https://www.gloucestercountynj.gov/DocumentCenter/View/16238/outlook-icon.png",
+  itSupport: "https://form.jotform.com/240314537921048",
 };
 
 export function renderLandingPage({
@@ -34,6 +35,7 @@ export function renderLandingPage({
   const monthlyImageUrl = `${origin}/monthly-image`;
   const refresherIconUrl = `${origin}/refresher-icon`;
   const contactsIconUrl = `${origin}/contacts-icon?v=20260421c`;
+  const itSupportIconUrl = `${origin}/employee-guide-icon?v=20260423`;
   const stationDirectoryIconUrl = "https://records.gcemstrainingacademy.org/images/gcems_logo.png";
   const eventCards = renderEventCards(events, currentYear, origin);
   const refresherScheduleMarkup = renderRefresherSchedule(refresherEvents);
@@ -757,6 +759,9 @@ export function renderLandingPage({
     .drawer.open {
       transform: translateX(0);
     }
+    .drawer.frame-open {
+      width: min(980px, 100vw);
+    }
     .drawer-head {
       padding: 18px;
       background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 100%);
@@ -804,6 +809,15 @@ export function renderLandingPage({
       display: flex;
       flex: 1 1 auto;
       min-height: 0;
+    }
+    .drawer-embed-frame {
+      display: block;
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      border: 0;
+      background: #fff;
     }
     .drawer-card {
       border: 1px solid var(--line);
@@ -1081,17 +1095,17 @@ export function renderLandingPage({
             </div>
           </article>
 
-          <a class="quick-card action" href="#station-directory-panel" style="text-decoration:none;">
+          <article class="quick-card action" tabindex="0" role="button" data-drawer-url="${EXTERNAL_LINKS.itSupport}" data-drawer-title="IT Support" data-drawer-subtitle="Submit a support request without leaving this page.">
             <div class="quick-top" style="padding:16px 18px;">
               <div class="logo-wrap">
-                <img src="${stationDirectoryIconUrl}" alt="Station Directory shortcut" />
+                <img src="${itSupportIconUrl}" alt="IT Support shortcut" />
               </div>
               <div class="quick-copy">
-                <h3>Station Directory</h3>
-                <p>View each GCEMS station location, call the unit phone, or navigate to the station in Maps.</p>
+                <h3>IT Support</h3>
+                <p>Report account, device, software, or access issues directly from the landing page.</p>
               </div>
             </div>
-          </a>
+          </article>
         </div>
       </div>
     </section>
@@ -1278,7 +1292,26 @@ function renderContentDrawerScript({ contactsMarkup, eventsMarkup }) {
       if (!contentOverlayEl || !contentDrawerEl || !contentDrawerBodyEl) return;
       contentDrawerTitleEl.textContent = title || 'Directory';
       contentDrawerSubtitleEl.textContent = subtitle || '';
+      contentDrawerEl.classList.remove('frame-open');
+      contentDrawerBodyEl.classList.remove('embedded');
       contentDrawerBodyEl.innerHTML = contentDrawerMarkup[type] || '<div class="drawer-card"><p>No content available.</p></div>';
+      contentOverlayEl.classList.add('open');
+      contentDrawerEl.classList.add('open');
+      contentDrawerEl.setAttribute('aria-hidden', 'false');
+    }
+
+    function openContentFrame(url, title, subtitle) {
+      if (!contentOverlayEl || !contentDrawerEl || !contentDrawerBodyEl || !url) return;
+      contentDrawerTitleEl.textContent = title || 'Guide';
+      contentDrawerSubtitleEl.textContent = subtitle || '';
+      contentDrawerEl.classList.add('frame-open');
+      contentDrawerBodyEl.classList.add('embedded');
+      contentDrawerBodyEl.innerHTML =
+        '<iframe class="drawer-embed-frame" src="' +
+        escapeAttributeJs(url) +
+        '" title="' +
+        escapeAttributeJs(title || 'Embedded guide') +
+        '" loading="lazy" allow="geolocation; microphone; camera; fullscreen; payment" allowfullscreen></iframe>';
       contentOverlayEl.classList.add('open');
       contentDrawerEl.classList.add('open');
       contentDrawerEl.setAttribute('aria-hidden', 'false');
@@ -1288,6 +1321,7 @@ function renderContentDrawerScript({ contactsMarkup, eventsMarkup }) {
       if (!contentOverlayEl || !contentDrawerEl) return;
       contentOverlayEl.classList.remove('open');
       contentDrawerEl.classList.remove('open');
+      contentDrawerEl.classList.remove('frame-open');
       contentDrawerEl.setAttribute('aria-hidden', 'true');
     }
 
@@ -1304,6 +1338,16 @@ function renderContentDrawerScript({ contactsMarkup, eventsMarkup }) {
     });
 
     document.addEventListener('click', (event) => {
+      const frameTrigger = event.target.closest('[data-drawer-url]');
+      if (frameTrigger) {
+        event.preventDefault();
+        openContentFrame(
+          frameTrigger.getAttribute('data-drawer-url'),
+          frameTrigger.getAttribute('data-drawer-title'),
+          frameTrigger.getAttribute('data-drawer-subtitle'),
+        );
+        return;
+      }
       const trigger = event.target.closest('[data-drawer-content]');
       if (!trigger) return;
       event.preventDefault();
@@ -1317,6 +1361,16 @@ function renderContentDrawerScript({ contactsMarkup, eventsMarkup }) {
     if (contentOverlayEl) contentOverlayEl.addEventListener('click', closeContentDrawer);
     if (contentDrawerCloseEl) contentDrawerCloseEl.addEventListener('click', closeContentDrawer);
     document.addEventListener('keydown', (event) => {
+      const frameTrigger = event.target.closest ? event.target.closest('[data-drawer-url]') : null;
+      if (frameTrigger && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        openContentFrame(
+          frameTrigger.getAttribute('data-drawer-url'),
+          frameTrigger.getAttribute('data-drawer-title'),
+          frameTrigger.getAttribute('data-drawer-subtitle'),
+        );
+        return;
+      }
       const trigger = event.target.closest ? event.target.closest('[data-drawer-content]') : null;
       if (trigger && (event.key === 'Enter' || event.key === ' ')) {
         event.preventDefault();
@@ -1329,6 +1383,14 @@ function renderContentDrawerScript({ contactsMarkup, eventsMarkup }) {
       }
       if (event.key === 'Escape') closeContentDrawer();
     });
+
+    function escapeAttributeJs(value) {
+      return String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
   </script>`;
 }
 

@@ -118,6 +118,10 @@ export default {
       });
     }
 
+    if (request.method === "GET" && url.pathname === "/employee-guide-icon") {
+      return serveStoredAsset(env, "assets/employee-guide-icon.png", "image/png");
+    }
+
     if (request.method === "GET" && url.pathname.startsWith("/hospital-icon/")) {
       const brand = url.pathname.split("/").pop() || "";
       const bytes = hospitalIconResponseBytes(brand);
@@ -298,6 +302,21 @@ function streetViewObjectResponse(object) {
       "Cache-Control":
         object.httpMetadata?.cacheControl ||
         `public, max-age=${Math.floor(STREETVIEW_REFRESH_MS / 1000)}`,
+    },
+  });
+}
+
+async function serveStoredAsset(env, key, contentType) {
+  const object = env.STREETVIEW_CACHE ? await env.STREETVIEW_CACHE.get(key) : null;
+
+  if (!object) {
+    return new Response("Not found", { status: 404 });
+  }
+
+  return new Response(object.body, {
+    headers: {
+      "Content-Type": object.httpMetadata?.contentType || contentType,
+      "Cache-Control": object.httpMetadata?.cacheControl || "public, max-age=604800",
     },
   });
 }
