@@ -82,6 +82,10 @@ export function renderLandingPage({
         radial-gradient(circle at top right, rgba(211,154,54,0.15), transparent 22%),
         linear-gradient(180deg, #fbfcfe 0%, #f4f7fb 52%, #f8faf6 100%);
     }
+    body.drawer-locked {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
     a { color: inherit; }
     .page {
       max-width: 1280px;
@@ -747,6 +751,7 @@ export function renderLandingPage({
       top: 0;
       right: 0;
       height: 100vh;
+      height: 100dvh;
       width: min(460px, 100vw);
       background: #fff;
       box-shadow: -18px 0 38px rgba(13, 37, 64, 0.18);
@@ -755,6 +760,8 @@ export function renderLandingPage({
       z-index: 51;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
+      overscroll-behavior: contain;
     }
     .drawer.open {
       transform: translateX(0);
@@ -766,6 +773,10 @@ export function renderLandingPage({
       padding: 18px;
       background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 100%);
       color: #fff;
+      flex: 0 0 auto;
+      position: sticky;
+      top: 0;
+      z-index: 2;
     }
     .drawer-head-top {
       display: flex;
@@ -798,6 +809,8 @@ export function renderLandingPage({
     .drawer-body {
       padding: 18px;
       overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
       display: grid;
       gap: 16px;
       flex: 1 1 auto;
@@ -1298,6 +1311,7 @@ function renderContentDrawerScript({ contactsMarkup, eventsMarkup }) {
       contentOverlayEl.classList.add('open');
       contentDrawerEl.classList.add('open');
       contentDrawerEl.setAttribute('aria-hidden', 'false');
+      lockPageScroll();
     }
 
     function openContentFrame(url, title, subtitle) {
@@ -1315,6 +1329,7 @@ function renderContentDrawerScript({ contactsMarkup, eventsMarkup }) {
       contentOverlayEl.classList.add('open');
       contentDrawerEl.classList.add('open');
       contentDrawerEl.setAttribute('aria-hidden', 'false');
+      lockPageScroll();
     }
 
     function closeContentDrawer() {
@@ -1323,6 +1338,7 @@ function renderContentDrawerScript({ contactsMarkup, eventsMarkup }) {
       contentDrawerEl.classList.remove('open');
       contentDrawerEl.classList.remove('frame-open');
       contentDrawerEl.setAttribute('aria-hidden', 'true');
+      unlockPageScrollIfNoDrawer();
     }
 
     document.addEventListener('input', (event) => {
@@ -1390,6 +1406,15 @@ function renderContentDrawerScript({ contactsMarkup, eventsMarkup }) {
         .replace(/"/g, '&quot;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
+    }
+
+    function lockPageScroll() {
+      document.body.classList.add('drawer-locked');
+    }
+
+    function unlockPageScrollIfNoDrawer() {
+      const hasOpenDrawer = document.querySelector('.drawer.open');
+      if (!hasOpenDrawer) document.body.classList.remove('drawer-locked');
     }
   </script>`;
 }
@@ -1817,6 +1842,7 @@ function renderHospitalScript(divertStatus, origin) {
       overlayEl.classList.add('open');
       drawerEl.classList.add('open');
       drawerEl.setAttribute('aria-hidden', 'false');
+      lockPageScroll();
     }
 
     function closeDrawer() {
@@ -1824,6 +1850,7 @@ function renderHospitalScript(divertStatus, origin) {
       overlayEl.classList.remove('open');
       drawerEl.classList.remove('open');
       drawerEl.setAttribute('aria-hidden', 'true');
+      unlockPageScrollIfNoDrawer();
     }
 
     function buildHospitalMetaMarkup(item) {
@@ -2011,6 +2038,15 @@ function renderHospitalScript(divertStatus, origin) {
         });
       });
     }
+
+    function lockPageScroll() {
+      document.body.classList.add('drawer-locked');
+    }
+
+    function unlockPageScrollIfNoDrawer() {
+      const hasOpenDrawer = document.querySelector('.drawer.open');
+      if (!hasOpenDrawer) document.body.classList.remove('drawer-locked');
+    }
   </script>`;
 }
 
@@ -2122,14 +2158,15 @@ function renderHospitalStyles() {
     .status-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
     .overlay { position:fixed; inset:0; background:rgba(13,37,64,0.42); opacity:0; pointer-events:none; transition:opacity 0.18s ease; z-index:50; }
     .overlay.open { opacity:1; pointer-events:auto; }
-    .drawer { position:fixed; top:0; right:0; height:100vh; width:min(460px,100vw); background:#fff; box-shadow:-18px 0 38px rgba(13,37,64,0.18); transform:translateX(100%); transition:transform 0.22s ease; z-index:51; display:flex; flex-direction:column; }
+    body.drawer-locked { overflow:hidden; overscroll-behavior:none; }
+    .drawer { position:fixed; top:0; right:0; height:100vh; height:100dvh; width:min(460px,100vw); background:#fff; box-shadow:-18px 0 38px rgba(13,37,64,0.18); transform:translateX(100%); transition:transform 0.22s ease; z-index:51; display:flex; flex-direction:column; overflow:hidden; overscroll-behavior:contain; }
     .drawer.open { transform:translateX(0); }
-    .drawer-head { padding:18px; background:linear-gradient(135deg,#0d2540 0%,#14365a 100%); color:#fff; }
+    .drawer-head { padding:18px; background:linear-gradient(135deg,#0d2540 0%,#14365a 100%); color:#fff; flex:0 0 auto; position:sticky; top:0; z-index:2; }
     .drawer-head-top { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
     .drawer-head h2 { margin:0 0 8px; font-size:26px; line-height:1.05; letter-spacing:-0.02em; }
     .drawer-head p { margin:0; color:rgba(255,255,255,0.86); line-height:1.55; }
     .close { border:1px solid rgba(255,255,255,0.22); background:rgba(255,255,255,0.12); color:#fff; width:42px; height:42px; border-radius:12px; cursor:pointer; font-size:22px; line-height:1; }
-    .drawer-body { padding:18px; overflow:auto; display:grid; gap:16px; }
+    .drawer-body { padding:18px; overflow:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; display:grid; gap:16px; flex:1 1 auto; min-height:0; }
     .drawer-card { border:1px solid #dbe3ee; border-radius:18px; padding:16px; background:linear-gradient(180deg,#ffffff 0%,#fbfcff 100%); }
     .drawer-card h3 { margin:0 0 10px; color:#14365a; font-size:18px; }
     .drawer-details { display:grid; gap:10px; color:#5e6977; font-size:14px; line-height:1.55; }
