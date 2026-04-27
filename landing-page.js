@@ -279,10 +279,10 @@ export function renderLandingPage({
       border-radius: 24px;
       background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
       box-shadow: 0 10px 24px rgba(13, 37, 64, 0.05);
-      padding: 18px;
+      padding: 16px;
       display: grid;
-      grid-template-columns: 108px 1fr;
-      gap: 16px;
+      grid-template-columns: 88px 1fr;
+      gap: 14px;
       align-items: center;
       transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
@@ -297,9 +297,9 @@ export function renderLandingPage({
     }
     .training-icon {
       display: block;
-      width: 96px;
-      height: 96px;
-      border-radius: 23px;
+      width: 78px;
+      height: 78px;
+      border-radius: 19px;
       object-fit: cover;
       background: linear-gradient(180deg, #edf3fb 0%, #dfeaf8 100%);
       box-shadow:
@@ -313,16 +313,28 @@ export function renderLandingPage({
     .training-body h3 {
       margin: 0 0 6px;
       color: var(--navy);
-      font-size: 21px;
+      font-size: 20px;
     }
     .training-body p {
       margin: 0;
       color: var(--muted);
-      line-height: 1.5;
-      font-size: 14px;
+      line-height: 1.42;
+      font-size: 13px;
+    }
+    .training-action-row {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .training-action-row .button,
+    .training-details summary {
+      width: 190px;
+      min-height: 42px;
     }
     .training-details {
-      margin-top: 14px;
+      margin-top: 10px;
       border: 0;
       background: transparent;
       overflow: hidden;
@@ -955,7 +967,6 @@ export function renderLandingPage({
       .quick-grid { grid-template-columns: 1fr 1fr; }
       .events-grid,
       .status-grid { grid-template-columns: 1fr 1fr; }
-      .training-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 760px) {
       .page { padding: 10px; }
@@ -978,6 +989,20 @@ export function renderLandingPage({
         width: 60px;
         height: 60px;
         border-radius: 16px;
+      }
+      .training-grid { grid-template-columns: 1fr; }
+      .training-card {
+        grid-template-columns: 74px 1fr;
+        gap: 12px;
+      }
+      .training-icon {
+        width: 68px;
+        height: 68px;
+        border-radius: 17px;
+      }
+      .training-action-row .button,
+      .training-details summary {
+        width: 100%;
       }
       .drawer {
         width: 100vw;
@@ -1137,7 +1162,7 @@ export function renderLandingPage({
             <div class="training-body">
               <h3>Monthly Class</h3>
               <p>The current monthly class image updates automatically while the active registration page stays one tap away.</p>
-              <div class="button-row" style="margin-top:16px;">
+              <div class="button-row training-action-row">
                 <a class="button" href="${EXTERNAL_LINKS.monthlyTraining}" target="_blank" rel="noopener">Open Monthly Registration</a>
               </div>
             </div>
@@ -1149,7 +1174,7 @@ export function renderLandingPage({
             <div class="training-body">
               <h3>EMT Refresher</h3>
               <p>Registration stays one tap away, and the upcoming refresher sessions are pulled directly from the live events calendar.</p>
-              <div class="button-row" style="margin-top:16px;">
+              <div class="button-row training-action-row">
                 <a class="button" href="${EXTERNAL_LINKS.refresherTraining}" target="_blank" rel="noopener">Register for Refresher</a>
               </div>
               ${refresherScheduleMarkup}

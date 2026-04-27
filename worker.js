@@ -926,12 +926,14 @@ function inferHospitalBrand(facility) {
 function mapDivertTone(status, colorCode) {
   const normalizedStatus = cleanText(status || "");
   const normalizedColorCode = cleanText(colorCode || "GREEN").toUpperCase();
+  const normalizedStatusUpper = normalizedStatus.toUpperCase();
 
   if (normalizedStatus.toLowerCase() === "normal") return "normal";
   if (normalizedStatus.toLowerCase() === "closed") return "critical";
+  if (normalizedStatusUpper === "SPECIALTY") return "normal";
   if (
-    ["SPECIALTY", "PSYCHIATRIC", "MEDICAL", "SURGICAL", "TRAUMA", "STEMI", "STROKE", "PEDIATRIC", "OB", "BURN"].includes(
-      normalizedStatus.toUpperCase(),
+    ["PSYCHIATRIC", "MEDICAL", "SURGICAL", "TRAUMA", "STEMI", "STROKE", "PEDIATRIC", "OB", "BURN"].includes(
+      normalizedStatusUpper,
     )
   ) {
     return "critical";
