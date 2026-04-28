@@ -1554,6 +1554,8 @@ function renderEventsDrawerMarkup(events, currentYear) {
 }
 
 export function renderHospitalStatusPage({ origin, nowIso, divertStatus = null }) {
+  const hospitalDrawerMarkup = renderHospitalDrawer();
+  const hospitalScript = renderHospitalScript(divertStatus, origin, { standalonePage: true });
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1626,9 +1628,11 @@ export function renderHospitalStatusPage({ origin, nowIso, divertStatus = null }
         <h1>Hospital Status</h1>
         <p>Live NJ divert status for the primary destination hospitals used by Gloucester County crews.</p>
       </div>
-      ${renderDivertSection(divertStatus, origin, { standalone: true })}
+      <div id="hospitalStatusContent">${renderDivertSection(divertStatus, origin, { standalone: true })}</div>
     </section>
   </div>
+  ${hospitalDrawerMarkup}
+  ${hospitalScript}
 </body>
 </html>`;
 }
@@ -1713,6 +1717,10 @@ function renderDivertSection(divertStatus, origin, options = {}) {
       standalone: isStandalone,
     })}</div>
   </div>`;
+}
+
+export function renderStandaloneHospitalStatusFragment(divertStatus, origin) {
+  return renderDivertSection(divertStatus, origin, { standalone: true });
 }
 
 function renderHospitalCards(items, origin, options = {}) {
@@ -1841,11 +1849,14 @@ function renderHospitalDrawer() {
   </aside>`;
 }
 
-function renderHospitalScript(divertStatus, origin) {
+function renderHospitalScript(divertStatus, origin, options = {}) {
   const payload = JSON.stringify(divertStatus || { items: [], allItems: [] });
+  const standalonePage = Boolean(options.standalonePage);
   return `<script>
-    const hospitalData = ${payload};
+    let hospitalData = ${payload};
     const hospitalOrigin = ${JSON.stringify(origin)};
+    const hospitalStandalonePage = ${standalonePage ? "true" : "false"};
+    const hospitalStandaloneRefreshUrl = ${JSON.stringify(`${origin}/hospital-status-fragment`)};
     const overlayEl = document.getElementById('hospitalOverlay');
     const drawerEl = document.getElementById('hospitalDrawer');
     const drawerTitleEl = document.getElementById('hospitalDrawerTitle');
@@ -1853,6 +1864,10 @@ function renderHospitalScript(divertStatus, origin) {
     const drawerBodyEl = document.getElementById('hospitalDrawerBody');
     const closeEl = document.getElementById('hospitalDrawerClose');
     const openAllEl = document.getElementById('openAllHospitals');
+    const hospitalContentEl = document.getElementById('hospitalStatusContent');
+    let standaloneSearchQuery = '';
+    let standaloneRefreshInFlight = false;
+    let standaloneRefreshSignature = JSON.stringify(hospitalData || null);
 
     function mapHref(query) {
       const encoded = encodeURIComponent(query);
@@ -2053,14 +2068,55 @@ function renderHospitalScript(divertStatus, origin) {
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') closeDrawer();
     });
-    const standaloneSearchEl = document.getElementById('hospitalStatusSearch');
-    if (standaloneSearchEl) {
+    function applyStandaloneSearch() {
+      const query = String(standaloneSearchQuery || '').trim().toLowerCase();
+      const cards = hospitalContentEl ? hospitalContentEl.querySelectorAll('[data-hospital-search]') : [];
+      cards.forEach((card) => {
+        const haystack = String(card.getAttribute('data-hospital-search') || '').toLowerCase();
+        card.hidden = Boolean(query) && !haystack.includes(query);
+      });
+    }
+
+    function bindStandaloneSearch() {
+      const standaloneSearchEl = document.getElementById('hospitalStatusSearch');
+      if (!standaloneSearchEl) return;
+      standaloneSearchEl.value = standaloneSearchQuery;
       standaloneSearchEl.addEventListener('input', () => {
-        const query = String(standaloneSearchEl.value || '').trim().toLowerCase();
-        document.querySelectorAll('[data-hospital-search]').forEach((card) => {
-          const haystack = String(card.getAttribute('data-hospital-search') || '').toLowerCase();
-          card.hidden = Boolean(query) && !haystack.includes(query);
+        standaloneSearchQuery = String(standaloneSearchEl.value || '');
+        applyStandaloneSearch();
+      });
+      applyStandaloneSearch();
+    }
+
+    async function refreshStandaloneHospitalBoard() {
+      if (!hospitalStandalonePage || !hospitalContentEl || standaloneRefreshInFlight) return;
+      standaloneRefreshInFlight = true;
+      try {
+        const response = await fetch(hospitalStandaloneRefreshUrl, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
         });
+        if (!response.ok) return;
+        const payload = await response.json();
+        const nextSignature = JSON.stringify(payload.data || null);
+        hospitalData = payload.data || { items: [], allItems: [] };
+        if (payload.html && nextSignature !== standaloneRefreshSignature) {
+          hospitalContentEl.innerHTML = payload.html;
+          standaloneRefreshSignature = nextSignature;
+          bindStandaloneSearch();
+        } else if (payload.html && !document.getElementById('hospitalStatusSearch')) {
+          hospitalContentEl.innerHTML = payload.html;
+          bindStandaloneSearch();
+        }
+      } catch {}
+      standaloneRefreshInFlight = false;
+    }
+
+    bindStandaloneSearch();
+    if (hospitalStandalonePage && hospitalContentEl) {
+      window.setInterval(refreshStandaloneHospitalBoard, 60000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') refreshStandaloneHospitalBoard();
       });
     }
 

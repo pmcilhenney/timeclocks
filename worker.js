@@ -1,6 +1,6 @@
 import { renderDirectoryPage, escapeHtml } from "./directory-page.js";
 import { renderContactsPage } from "./contacts-page.js";
-import { renderLandingPage, renderHospitalStatusPage } from "./landing-page.js";
+import { renderLandingPage, renderHospitalStatusPage, renderStandaloneHospitalStatusFragment } from "./landing-page.js";
 import { normalizeContactsForDisplay, normalizeKey, toDataUri } from "./contacts-utils.js";
 
 const CALENDAR_FEED_URL =
@@ -174,6 +174,22 @@ export default {
         {
           headers: {
             "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
+          },
+        },
+      );
+    }
+
+    if (request.method === "GET" && url.pathname === "/hospital-status-fragment") {
+      const divertStatus = await fetchDivertStatus(now);
+      return new Response(
+        JSON.stringify({
+          html: renderStandaloneHospitalStatusFragment(divertStatus, url.origin),
+          data: divertStatus,
+        }),
+        {
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
             "Cache-Control": "no-store",
           },
         },
