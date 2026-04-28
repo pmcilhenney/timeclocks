@@ -10,8 +10,8 @@ const CONTACTS_FEED_URL = "https://alertsapp.gcemstrainingacademy.org/directory"
 const CALENDAR_CACHE_TTL_MS = 15 * 60 * 1000;
 const CALENDAR_RETRY_BACKOFF_MS = 5 * 60 * 1000;
 const CALENDAR_EDGE_CACHE_TTL_S = 30 * 60;
-const DIVERT_CACHE_TTL_MS = 2 * 60 * 1000;
-const DIVERT_RETRY_BACKOFF_MS = 2 * 60 * 1000;
+const DIVERT_CACHE_TTL_MS = 60 * 1000;
+const DIVERT_RETRY_BACKOFF_MS = 60 * 1000;
 const CONTACTS_CACHE_TTL_MS = 2 * 60 * 1000;
 const CONTACTS_RETRY_BACKOFF_MS = 2 * 60 * 1000;
 const STREETVIEW_REFRESH_MS = 30 * 24 * 60 * 60 * 1000;
@@ -925,22 +925,8 @@ function inferHospitalBrand(facility) {
 
 function mapDivertTone(status, colorCode) {
   const normalizedStatus = cleanText(status || "");
-  const normalizedColorCode = cleanText(colorCode || "GREEN").toUpperCase();
-  const normalizedStatusUpper = normalizedStatus.toUpperCase();
-
   if (normalizedStatus.toLowerCase() === "normal") return "normal";
-  if (normalizedStatus.toLowerCase() === "closed") return "critical";
-  if (normalizedStatusUpper === "SPECIALTY") return "normal";
-  if (
-    ["PSYCHIATRIC", "MEDICAL", "SURGICAL", "TRAUMA", "STEMI", "STROKE", "PEDIATRIC", "OB", "BURN"].includes(
-      normalizedStatusUpper,
-    )
-  ) {
-    return "critical";
-  }
-  if (["RED", "ORANGE", "YELLOW", "PURPLE", "BLUE", "WHITE"].includes(normalizedColorCode)) return "warning";
-  if (normalizedColorCode === "BLACK") return "normal";
-  return "normal";
+  return "critical";
 }
 
 function mapDivertToneRank(status, colorCode) {
