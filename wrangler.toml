@@ -1,6 +1,10 @@
 name = "timeclocks"
 main = "worker.js"
+preview_urls = true
 compatibility_date = "2026-04-15"
+
+[triggers]
+crons = ["17 * * * *"]
 
 [observability]
 enabled = false

@@ -6,9 +6,14 @@
   "scripts": {
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
-    "start": "node server.js"
+    "start": "node server.js",
+    "test:ems1": "node --test ems1-utils.test.mjs",
+    "test:vehicles": "node --test vehicle-status.test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.10.0"
+  },
+  "dependencies": {
+    "postal-mime": "^2.7.4"
   }
 }
