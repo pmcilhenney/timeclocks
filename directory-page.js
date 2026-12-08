@@ -623,7 +623,7 @@ export function renderDirectoryPage({ streetViewBaseUrl = "", contacts = [], veh
 
     function stationImageHref(entry) {
       if (entry.staticImage && streetViewBaseUrl) {
-        return streetViewBaseUrl.replace(/\/streetview$/, '') + entry.staticImage;
+        return streetViewBaseUrl.replace(/\\/streetview$/, '') + entry.staticImage;
       }
       return streetViewHref(entry.address);
     }
