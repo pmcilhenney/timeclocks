@@ -314,6 +314,10 @@ export default {
       return handleStreetViewRequest(request, env);
     }
 
+    if (request.method === "GET" && url.pathname.startsWith("/station-image/")) {
+      return handleStationImageRequest(request, env);
+    }
+
     if (request.method === "GET" && url.pathname === "/refresher-icon") {
       return new Response(refresherIconResponseBytes(), {
         headers: {
@@ -842,6 +846,23 @@ async function handleStreetViewRequest(request, env) {
     headers: {
       "Content-Type": contentType,
       "Cache-Control": `public, max-age=${Math.floor(STREETVIEW_REFRESH_MS / 1000)}`,
+    },
+  });
+}
+
+async function handleStationImageRequest(request, env) {
+  const filename = decodeURIComponent(new URL(request.url).pathname.replace(/^\/station-image\//, ""));
+  if (!/^(hq-administration|station-82-8)\.png$/.test(filename) || !env.STREETVIEW_CACHE) {
+    return new Response("Not found", { status: 404 });
+  }
+
+  const object = await env.STREETVIEW_CACHE.get(`stations/${filename}`);
+  if (!object) return new Response("Not found", { status: 404 });
+
+  return new Response(object.body, {
+    headers: {
+      "Content-Type": object.httpMetadata?.contentType || "image/png",
+      "Cache-Control": "public, max-age=31536000, immutable",
     },
   });
 }

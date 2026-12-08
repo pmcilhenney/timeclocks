@@ -1,9 +1,9 @@
 import { buildUnitPhoneMap } from "./contacts-utils.js";
 
 const DIRECTORY_DATA = [
-  { group: "stations", station: "ODS", address: "HQ - 1200 N. Delsea Drive, Clayton", map: "https://goo.gl/maps/DAkjtC1srqQNDWec9", unit: "BLS 100", phone: "856-364-5761" },
-  { group: "stations", station: "ODS", address: "HQ - 1200 N. Delsea Drive, Clayton", map: "https://goo.gl/maps/DAkjtC1srqQNDWec9", unit: "BLS 200", phone: "856-508-0272" },
-  { group: "stations", station: "Office", address: "HQ - 1200 N. Delsea Drive, Clayton", map: "https://goo.gl/maps/DAkjtC1srqQNDWec9", unit: "GCEMS Admin", phone: "856-307-7120" },
+  { group: "stations", station: "ODS", address: "HQ - 1200 N. Delsea Drive, Clayton", map: "https://goo.gl/maps/DAkjtC1srqQNDWec9", staticImage: "/station-image/hq-administration.png", unit: "BLS 100", phone: "856-364-5761" },
+  { group: "stations", station: "ODS", address: "HQ - 1200 N. Delsea Drive, Clayton", map: "https://goo.gl/maps/DAkjtC1srqQNDWec9", staticImage: "/station-image/hq-administration.png", unit: "BLS 200", phone: "856-508-0272" },
+  { group: "stations", station: "Office", address: "HQ - 1200 N. Delsea Drive, Clayton", map: "https://goo.gl/maps/DAkjtC1srqQNDWec9", staticImage: "/station-image/hq-administration.png", unit: "GCEMS Admin", phone: "856-307-7120" },
   { group: "stations", station: "82-1", address: "49 Jennie Lane (49 Coontown Rd), Logan Twp.", map: "https://goo.gl/maps/QoTGFqgpU7U5QCNy9", unit: "BLS 11", phone: "856-508-0566" },
   { group: "stations", station: "82-2", address: "124 Woodstown Rd., Woolwich", map: "https://goo.gl/maps/8urzmergDMJSS7vx9", unit: "BLS 13", phone: "856-508-0565" },
   { group: "stations", station: "82-3", address: "32 E. Broad St., Paulsboro", map: "https://goo.gl/maps/sSuJZay8QrFcYycP9", unit: "BLS 16", phone: "856-508-4256" },
@@ -13,8 +13,8 @@ const DIRECTORY_DATA = [
   { group: "stations", station: "82-6", address: "411 Main St., Mantua", map: "https://goo.gl/maps/JXXeGnXJiVTBoJ4t7", unit: "BLS 22", phone: "856-508-0571" },
   { group: "stations", station: "82-7", address: "199 West Ave., Pitman", map: "https://goo.gl/maps/5BquW52dgkD3ERkV9", unit: "BLS 26", phone: "856-508-0577" },
   { group: "stations", station: "82-7", address: "199 West Ave., Pitman", map: "https://goo.gl/maps/5BquW52dgkD3ERkV9", unit: "BLS 27", phone: "856-553-2355" },
-  { group: "stations", station: "82-8", address: "1200 N. Delsea Drive, Clayton", map: "https://goo.gl/maps/DAkjtC1srqQNDWec9", unit: "BLS 30", phone: "856-364-5836" },
-  { group: "stations", station: "82-8", address: "1200 N. Delsea Drive, Clayton", map: "https://goo.gl/maps/DAkjtC1srqQNDWec9", unit: "BLS 31", phone: "856-508-0578" },
+  { group: "stations", station: "82-8", address: "1200 N. Delsea Drive, Clayton", map: "https://goo.gl/maps/DAkjtC1srqQNDWec9", staticImage: "/station-image/station-82-8.png", unit: "BLS 30", phone: "856-364-5836" },
+  { group: "stations", station: "82-8", address: "1200 N. Delsea Drive, Clayton", map: "https://goo.gl/maps/DAkjtC1srqQNDWec9", staticImage: "/station-image/station-82-8.png", unit: "BLS 31", phone: "856-508-0578" },
   { group: "stations", station: "83-1", address: "637 N. Broad St., Woodbury", map: "https://goo.gl/maps/V6tLWGfjZWnLniGc9", unit: "BLS 34", phone: "856-462-5328" },
   { group: "stations", station: "83-2", address: "664 Harrisonville Rd., South Harrison", map: "https://goo.gl/maps/51tt4GadUaEutf5WA", unit: "QRV 2", phone: "856-508-0583" },
   { group: "stations", station: "83-2", address: "664 Harrisonville Rd., South Harrison", map: "https://goo.gl/maps/51tt4GadUaEutf5WA", unit: "BLS 15", phone: "856-508-0583" },
@@ -621,6 +621,13 @@ export function renderDirectoryPage({ streetViewBaseUrl = "", contacts = [], veh
       return streetViewBaseUrl + '?address=' + encodeURIComponent(address + ', NJ');
     }
 
+    function stationImageHref(entry) {
+      if (entry.staticImage && streetViewBaseUrl) {
+        return streetViewBaseUrl.replace(/\/streetview$/, '') + entry.staticImage;
+      }
+      return streetViewHref(entry.address);
+    }
+
     function normalizeAssignmentText(value) {
       return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     }
@@ -736,6 +743,7 @@ export function renderDirectoryPage({ streetViewBaseUrl = "", contacts = [], veh
             station: 'HQ / Administration',
             address: ${JSON.stringify(HQ_ADDRESS)},
             map: 'https://goo.gl/maps/DAkjtC1srqQNDWec9',
+            staticImage: '/station-image/hq-administration.png',
             units: [],
             adminContacts: [],
             searchText: '',
@@ -779,6 +787,7 @@ export function renderDirectoryPage({ streetViewBaseUrl = "", contacts = [], veh
               station: item.station,
               address: item.address,
               map: item.map,
+              staticImage: item.staticImage || '',
               units: [],
               searchText: '',
               adminContacts: [],
@@ -968,7 +977,7 @@ export function renderDirectoryPage({ streetViewBaseUrl = "", contacts = [], veh
       drawerSubtitleEl.textContent = entry.address;
 
       if (entry.type === 'station') {
-        const preview = '<div class="drawer-card"><img class="drawer-photo" src="' + streetViewHref(entry.address) + '" alt="' + escape(entry.station) + ' street view" loading="lazy" /></div>';
+        const preview = '<div class="drawer-card"><img class="drawer-photo" src="' + stationImageHref(entry) + '" alt="' + escape(entry.station) + ' station image" loading="lazy" /></div>';
         const details = '<div class="drawer-card">' +
           '<h3>Station Details</h3>' +
           '<div class="drawer-details">' +
@@ -1010,7 +1019,7 @@ export function renderDirectoryPage({ streetViewBaseUrl = "", contacts = [], veh
       cardsEl.innerHTML = filtered.map((item) => {
         return '<article class="dir-card ' + (item.isHqAdmin ? 'hq' : 'standard') + '">' +
           '<div class="dir-card-head">' +
-            '<img class="station-thumb" src="' + streetViewHref(item.address) + '" alt="' + escape(item.station) + ' street view" loading="lazy" />' +
+            '<img class="station-thumb" src="' + stationImageHref(item) + '" alt="' + escape(item.station) + ' station image" loading="lazy" />' +
             '<div class="dir-card-copy">' +
               '<div class="dir-meta">' +
                 '<span class="pill">' + (item.isHqAdmin ? 'Headquarters' : 'Station') + '</span>' +
