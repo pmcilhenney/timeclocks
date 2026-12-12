@@ -25,3 +25,11 @@ test('eventually consistent inactive status is verified without repeating the mu
  const client=createAladtecOffboarding({ALADETEC_USERNAME:'fixture',ALADETEC_PASSWORD:'fixture'},fetcher),p=await client.preview(identity),r=await client.deactivate(identity,{member_id:p.id,fingerprint:p.fingerprint,confirmed:true});
  assert.equal(r.status,'inactive');assert.equal(mutations,1);assert.equal(memberReads,4);
 });
+
+test('active roster returns only validated unique member and OEMS identifiers',async()=>{
+ const rows=Array.from({length:10},(_,i)=>({id:`stfrow_${100+i}`,cell:[`Employee ${i}`,`staff${i}@example.org`,String(600000+i)]}));
+ const fetcher=async url=>{const action=new URL(url).searchParams.get('action');if(action==='manage_members_view_member_list')return new Response('mr_grid');if(action==='manage_member_roster_qactions')return Response.json({total:1,rows});throw Error('Unexpected action');};
+ const client=createAladtecOffboarding({ALADETEC_USERNAME:'fixture',ALADETEC_PASSWORD:'fixture'},fetcher),result=await client.activeRoster();
+ assert.equal(result.employees.length,10);assert.deepEqual(result.employees[0],{member_id:'100',njoems_id:'600000',email:'staff0@example.org',first_name:'',last_name:''});
+ rows[9].cell[2]='600000';await assert.rejects(()=>client.activeRoster(),/duplicate NJ OEMS ID/);
+});

@@ -71,6 +71,26 @@ export function createAladtecOffboarding(env,fetcher=fetch){
   if(candidates.size!==1)throw Error(candidates.size?'Multiple Aladtec accounts match this email. Staff review is required.':'No unique Aladtec account matched the verified RMS emails. Use the staff checklist.');
   return [...candidates.values()][0];
  }
+ async function activeRoster(){
+  const read=await session(),employees=[],seenMembers=new Set(),seenOems=new Set();let pages=1;
+  for(let page=1;page<=pages;page++){
+   const body=new URLSearchParams({'data[selected_filter_id]':'g_all',page:String(page),rows:'500',sidx:'th-MEMBER_NAME',sord:'asc'});
+   for(const col of ['9','1','3','10'])body.append('data[cols_to_show][]',col);
+   let data;try{data=JSON.parse(await read('manage_member_roster_qactions',{qact:'7'},{method:'POST',body}));}catch{throw Error('Aladtec active roster could not be read. No employee eligibility was changed.');}
+   if(!Array.isArray(data.rows)||!Number.isFinite(Number(data.total)))throw Error('Aladtec active roster format changed. No employee eligibility was changed.');
+   pages=Number(data.total);if(pages<1||pages>5)throw Error('Aladtec active roster exceeded the automatic safety limit. No employee eligibility was changed.');
+   for(const row of data.rows){
+    const memberId=String(row.id||'').replace(/^stfrow_/,'');if(!/^\d{1,10}$/.test(memberId)||seenMembers.has(memberId))throw Error('Aladtec active roster contained an invalid or duplicate member. No employee eligibility was changed.');
+    const cells=Array.isArray(row.cell)?row.cell:Object.values(row.cell||{}),texts=cells.map(cell=>plain(typeof cell==='string'?cell:JSON.stringify(cell)));
+    const emails=[...new Set(texts.flatMap(value=>value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[]).map(norm))].sort();
+    const oemsIds=[...new Set(texts.flatMap(value=>value.match(/\b[56]\d{5}\b/g)||[]))];
+    if(oemsIds.length!==1||seenOems.has(oemsIds[0]))throw Error('Aladtec active roster contained a missing or duplicate NJ OEMS ID. No employee eligibility was changed.');
+    seenMembers.add(memberId);seenOems.add(oemsIds[0]);employees.push({member_id:memberId,njoems_id:oemsIds[0],email:emails[0]||'',first_name:'',last_name:''});
+   }
+  }
+  if(employees.length<10)throw Error('Aladtec active roster was unexpectedly small. No employee eligibility was changed.');
+  return {employees};
+ }
  async function member(read,id,identity,lookup){
   if(!/^\d{1,10}$/.test(String(id)))throw Error('Invalid Aladtec member number.');
   const matched=lookup||await find(read,identity);if(matched.id!==String(id))throw Error('Aladtec email now identifies a different member. Preview again.');
@@ -85,6 +105,7 @@ export function createAladtecOffboarding(env,fetcher=fetch){
   throw Error('Aladtec did not verify Inactive. Review the member manually before retrying.');
  }
  return {
+  activeRoster,
   async reviewedStatus(identity,id){
    if(!/^\d{1,10}$/.test(String(id))||!identity.njoems_id||!identity.course_id)throw Error('Reviewed member ID and OEMS identifiers are required.');
    const read=await session(),m=parseMember(await read('manage_members_view_member_information',{target_user_id:String(id)}),id);

@@ -1,6 +1,7 @@
 import {WorkerEntrypoint} from 'cloudflare:workers';
 import {createAladtecOffboarding} from './aladtec-offboarding.mjs';
 export class AcademyOffboarding extends WorkerEntrypoint {
+ async activeRoster(){return createAladtecOffboarding(this.env).activeRoster();}
  async reviewedStatus(identity,id){return createAladtecOffboarding(this.env).reviewedStatus(identity,id);}
  async preview(identity){return createAladtecOffboarding(this.env).preview(identity);}
  async deactivate(identity,review){return createAladtecOffboarding(this.env).deactivate(identity,review);}
