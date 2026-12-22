@@ -2440,7 +2440,7 @@ function renderMonthlyTraining(courses) {
       </a>
       <h4>${escapeHtml(course.title)}</h4>
       <p><time datetime="${escapeHtml(course.date)}">${escapeHtml(formatTrainingDate(course.date))}</time>
-        · ${escapeHtml(course.hours)} ET · ${course.credits} CEUs</p>
+        · ${escapeHtml(course.hours)} ET</p>
     </article>`).join("")}
   </div>`;
 }

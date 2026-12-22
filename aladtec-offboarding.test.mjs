@@ -26,10 +26,31 @@ test('eventually consistent inactive status is verified without repeating the mu
  assert.equal(r.status,'inactive');assert.equal(mutations,1);assert.equal(memberReads,4);
 });
 
-test('active roster returns only validated unique member and OEMS identifiers',async()=>{
- const rows=Array.from({length:10},(_,i)=>({id:`stfrow_${100+i}`,cell:[`Employee ${i}`,`staff${i}@example.org`,String(600000+i)]}));
- const fetcher=async url=>{const action=new URL(url).searchParams.get('action');if(action==='manage_members_view_member_list')return new Response('mr_grid');if(action==='manage_member_roster_qactions')return Response.json({total:1,rows});throw Error('Unexpected action');};
- const client=createAladtecOffboarding({ALADETEC_USERNAME:'fixture',ALADETEC_PASSWORD:'fixture'},fetcher),result=await client.activeRoster();
- assert.equal(result.employees.length,10);assert.deepEqual(result.employees[0],{member_id:'100',njoems_id:'600000',email:'staff0@example.org',first_name:'',last_name:''});
- rows[9].cell[2]='600000';await assert.rejects(()=>client.activeRoster(),/duplicate NJ OEMS ID/);
+test('active roster preserves names, expiration, and all production exclusions', async () => {
+ const rows=Array.from({length:14},(_,i)=>({
+   id:`stfrow_${100+i}`,
+   cell:[`Employee ${i}`,`First${i}`,`Last${i}`,`staff${i}@example.org`,String(600000+i),'06/30/2028'],
+ }));
+ rows[12].cell[4]=rows[13].cell[4];
+ rows.push({id:'stfrow_345',cell:['Service','Service','Account','service@example.org','600980']});
+ rows.push({id:'stfrow_200',cell:['No credential','Unknown','Credential','unknown@example.org']});
+ const fetcher=async (url,opts)=>{
+   const action=new URL(url).searchParams.get('action');
+   if(action==='manage_members_view_member_list')return new Response('mr_grid');
+   if(action==='manage_member_roster_qactions'){
+     assert.equal(new URLSearchParams(opts.body).getAll('data[cols_to_show][]').length,30);
+     return Response.json({total:1,rows});
+   }
+   throw Error('Unexpected action');
+ };
+ const client=createAladtecOffboarding({ALADETEC_USERNAME:'fixture',ALADETEC_PASSWORD:'fixture'},fetcher);
+ const result=await client.activeRoster();
+ assert.equal(result.employees.length,12);
+ assert.deepEqual(result.employees[0],{member_id:'100',njoems_id:'600000',email:'staff0@example.org',first_name:'First0',last_name:'Last0',certification_expires_on:'2028-06-30'});
+ assert.equal(result.skipped_duplicate_oems,2);
+ assert.equal(result.skipped_service_accounts,1);
+ assert.equal(result.skipped_missing_oems,1);
+ rows.pop();
+ rows[1].id=rows[0].id;
+ await assert.rejects(()=>client.activeRoster(),/duplicate member/);
 });

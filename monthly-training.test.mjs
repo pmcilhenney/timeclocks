@@ -45,6 +45,7 @@ test('landing page renders all visible cards safely and has an empty-schedule fa
   const january = render('2027-01-19T12:00:00Z');
   assert.match(january,/Family Communications in Cardiac Arrest/);
   assert.match(january,/Rhythm Recognition &amp; BLS Management/);
+  assert.doesNotMatch(january,/ET · [0-9]+ CEUs/);
   assert.match(january,/href="https:\/\/register.gcemstrainingacademy.org"/);
   assert.doesNotMatch(january,/03-crew-resource-management\.jpg/);
   const february=render('2027-02-01T12:00:00Z');
