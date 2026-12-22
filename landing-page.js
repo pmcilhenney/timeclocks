@@ -1,3 +1,4 @@
+import { formatTrainingDate } from "./monthly-training.mjs";
 import { escapeHtml } from "./directory-page.js";
 
 const EXTERNAL_LINKS = {
@@ -22,8 +23,7 @@ const EXTERNAL_LINKS = {
 
 export function renderLandingPage({
   origin,
-  nextImageChangeIso,
-  nextImageLabel,
+  monthlyCourses = [],
   nowIso,
   events = [],
   yearEvents = [],
@@ -36,7 +36,6 @@ export function renderLandingPage({
   ems1Assignments = [],
 }) {
   const directoryUrl = `${origin}/directory`;
-  const monthlyImageUrl = `${origin}/monthly-image`;
   const refresherIconUrl = `${origin}/refresher-icon`;
   const ems1AcademyLogoUrl = `${origin}/ems1-academy-logo.svg?v=20260518b`;
   const contactsIconUrl = `${origin}/contacts-icon?v=20260421c`;
@@ -437,6 +436,22 @@ export function renderLandingPage({
       line-height: 1.42;
       font-size: 13px;
     }
+    .training-card.monthly-training { grid-template-columns: minmax(0, 1fr); }
+    .monthly-training-courses {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+      gap: 15px;
+      margin-top: 12px;
+    }
+    .monthly-training-course { min-width: 0; }
+    .monthly-training-course img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 13px;
+      border: 1px solid var(--line);
+    }
+    .monthly-training-course h4 { margin: 8px 0 4px; color: var(--navy); }
     .training-action-row {
       margin-top: 14px;
       display: flex;
@@ -1568,7 +1583,7 @@ export function renderLandingPage({
       <div class="section-card">
         <div class="section-head">
           <h2>Training</h2>
-          <p>Register for the monthly course and EMT refresher from one place.</p>
+          <p>Register for monthly CEU classes and EMT refreshers from one place.</p>
         </div>
         <div class="training-grid">
           <div class="training-card ems1-card">
@@ -1583,12 +1598,10 @@ export function renderLandingPage({
               ${ems1AssignmentsMarkup}
             </div>
           </div>
-          <div class="training-card">
-            <div class="training-icon-shell">
-              <img class="training-icon" src="${monthlyImageUrl}" alt="Current monthly class image" />
-            </div>
+          <div class="training-card monthly-training">
             <div class="training-body">
-              <h3>Monthly Class</h3>
+              <h3>Upcoming Monthly CEU Classes</h3>
+              ${renderMonthlyTraining(monthlyCourses)}
               <div class="button-row training-action-row">
                 <a class="button" href="${EXTERNAL_LINKS.monthlyTraining}" target="_blank" rel="noopener">Open Monthly Registration</a>
               </div>
@@ -2415,6 +2428,21 @@ export function renderHospitalStatusPage({ origin, nowIso, divertStatus = null }
   ${hospitalScript}
 </body>
 </html>`;
+}
+
+function renderMonthlyTraining(courses) {
+  if (!courses.length) return "<p>Check the registration portal for the next elective offerings.</p>";
+  return `<div class="monthly-training-courses">
+    ${courses.map((course) => `<article class="monthly-training-course">
+      <a href="${EXTERNAL_LINKS.monthlyTraining}" target="_blank" rel="noopener"
+         aria-label="Register for ${escapeHtml(course.title)}">
+        <img src="${escapeHtml(course.image)}" alt="" loading="lazy" decoding="async" />
+      </a>
+      <h4>${escapeHtml(course.title)}</h4>
+      <p><time datetime="${escapeHtml(course.date)}">${escapeHtml(formatTrainingDate(course.date))}</time>
+        · ${escapeHtml(course.hours)} ET · ${course.credits} CEUs</p>
+    </article>`).join("")}
+  </div>`;
 }
 
 function renderRefresherSchedule(refresherEvents) {

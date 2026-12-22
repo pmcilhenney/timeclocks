@@ -1,54 +1,21 @@
-# Monthly Image Redirect Worker
+# GCEMS Aladtec landing page
 
-This project now serves a single Cloudflare Worker endpoint at `/monthly-image`. It checks the current date against a fixed schedule and returns a `302` redirect to the currently active monthly image.
+The `timeclocks` Worker serves the staff landing page at `/` and `/landing`.
 
-## Cloudflare deployment
+## Monthly CEU classes
 
-Deploy it as a plain Cloudflare Worker using [wrangler.toml](/Users/patrickmcilhenney/Documents/Timeclock_Selector/wrangler.toml#L1).
+Update `monthly-training.mjs` and the matching JPEGs in `training-assets/monthly-training/`
+when dates or artwork change. The landing page shows all remaining classes in the next
+scheduled month. Each card stays visible through its class date in America/New_York,
+then drops off at midnight Eastern. The next month appears once the current group's
+last class is over; after the final listed course, only the registration link remains.
 
-Install dependencies and log into Cloudflare if needed:
+`GET /monthly-image` is a backward-compatible, uncached redirect to the first visible
+poster (or returns 204 when no class remains). The versioned poster paths are served
+by Workers Static Assets, not by R2.
 
-```bash
-npm install
-npx wrangler login
-```
-
-Then deploy:
-
-```bash
-npm run deploy
-```
-
-## Endpoint
-
-- `GET /monthly-image`
-- `GET /directory`
-- `GET /vehicle-status.json`
-
-Example:
-
-```text
-https://your-worker-domain.example/monthly-image
-```
-
-The worker responds with a `302` redirect to one of these images based on the current UTC date:
-
-- `2026-04-22` → `May.png`
-- `2026-05-20` → `June.png`
-- `2026-06-24` → `July.png`
-- `2026-07-22` → `August.png`
-- `2026-08-19` → `September.png`
-- `2026-09-23` → `October.png`
-- `2026-10-21` → `November.png`
-- `2026-11-11` → `December.png`
-
-## Run locally
-
-```bash
-npx wrangler dev
-```
-
-Then open `http://localhost:8787/monthly-image`.
+Run `node --test *.test.mjs`, then `npm run dev` to preview `/landing`. Deploy from the
+verified `main` commit with `npm run deploy` when authenticated to the right account.
 
 ## Vehicle status email ingest
 
